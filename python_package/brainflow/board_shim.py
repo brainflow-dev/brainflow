@@ -1350,8 +1350,8 @@ class BoardShim(object):
         """
 
         package_length = BoardShim.get_num_rows(self._master_board_id, preset)
-        data_arr = numpy.zeros(int(num_samples * package_length)).astype(numpy.float64)
-        current_size = numpy.zeros(1).astype(numpy.int32)
+        data_arr = numpy.zeros(int(num_samples * package_length), dtype=numpy.float64)
+        current_size = numpy.zeros(1, dtype=numpy.int32)
 
         res = BoardControllerDLL.get_instance().get_current_board_data(num_samples, preset, data_arr, current_size,
                                                                        self.board_id, self.input_json)
@@ -1373,7 +1373,7 @@ class BoardShim(object):
         :rtype: int
         """
 
-        data_size = numpy.zeros(1).astype(numpy.int32)
+        data_size = numpy.zeros(1, dtype=numpy.int32)
 
         res = BoardControllerDLL.get_instance().get_board_data_count(preset, data_size, self.board_id, self.input_json)
         if res != BrainFlowExitCodes.STATUS_OK.value:
@@ -1451,7 +1451,7 @@ class BoardShim(object):
             else:
                 data_size = min(data_size, num_samples)
         package_length = BoardShim.get_num_rows(self._master_board_id, preset)
-        data_arr = numpy.zeros(data_size * package_length).astype(numpy.float64)
+        data_arr = numpy.zeros(data_size * package_length, dtype=numpy.float64)
 
         res = BoardControllerDLL.get_instance().get_board_data(data_size, preset, data_arr, self.board_id, self.input_json)
         if res != BrainFlowExitCodes.STATUS_OK.value:
