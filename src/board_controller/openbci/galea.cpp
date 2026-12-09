@@ -10,6 +10,7 @@
 
 #include "custom_cast.h"
 #include "json.hpp"
+#include "ssdp_response.h"
 #include "timestamp.h"
 
 using json = nlohmann::json;
@@ -611,16 +612,16 @@ std::string Galea::find_device ()
         res = (int)udp_client.send (msearch.c_str (), (int)msearch.size ());
         if (res == msearch.size ())
         {
-            unsigned char b[250];
+            char buffer[250];
             auto start_time = std::chrono::high_resolution_clock::now ();
             int run_time = 0;
             while (run_time < params.timeout)
             {
-                res = udp_client.recv (b, 250);
+                res = udp_client.recv (buffer, sizeof (buffer));
                 if (res > 1)
                 {
-                    std::string response ((const char *)b);
-                    safe_logger (spdlog::level::trace, "Search response: {}", b);
+                    const std::string response = ssdp_response_text (buffer, res);
+                    safe_logger (spdlog::level::trace, "Search response: {}", response);
                     std::regex rgx_ip ("LOCATION: http://([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+)");
                     std::smatch matches;
                     if (std::regex_search (response, matches, rgx_ip) == true)
