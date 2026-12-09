@@ -469,6 +469,55 @@ Available commands for :code:`config_board`:
 - CommandStartResist
 - CommandStopResist
 
+BrainBit 2 and Flex 4
+~~~~~~~~~~~~~~~~~~~~~
+
+Use :code:`BoardIds.BRAINBIT_2_BOARD` for the four-channel BrainBit 2 headband and
+the wet- and dry-electrode Flex 4. EEG is sampled at 250 Hz. The EEG and resistance
+rows follow the device's channel numbers (Ch1 through Ch4). On the Flex 4, the
+electrode montage depends on where you place each lead.
+
+Install BrainBit's native NeuroSDK2 runtime for the application architecture before
+calling :code:`prepare_session`:
+
+- Windows x64 or x86: download :code:`neurosdk2-x64.dll` or :code:`neurosdk2-x32.dll`
+  from the `vendor C++ SDK <https://github.com/BrainbitLLC/neurosdk2-cpp>`_ and add
+  its directory to :code:`PATH` before launching the application.
+- macOS: use :code:`macos/libneurosdk2.dylib` from the
+  `vendor Apple SDK <https://github.com/BrainbitLLC/apple_neurosdk2>`_. For a command-line
+  application, include its directory in :code:`DYLD_LIBRARY_PATH` at launch. Allow Bluetooth
+  access for the application.
+- Linux x86-64: install the :code:`libneurosdk2.deb` for your distribution and its
+  dependencies from the `vendor Linux SDK <https://github.com/BrainbitLLC/linux_neurosdk2>`_.
+
+Use :code:`params.serial_number` to select a particular sensor. The discovery
+timeout defaults to 15 seconds and can be set with :code:`params.timeout`.
+
+.. code-block:: python
+
+    import time
+    from brainflow.board_shim import BoardIds, BoardShim, BrainFlowInputParams
+
+    board = BoardShim(BoardIds.BRAINBIT_2_BOARD, BrainFlowInputParams())
+    board.prepare_session()
+    try:
+        board.start_stream()
+        time.sleep(5)
+        eeg_data = board.get_board_data()
+        board.config_board("CommandStartResist")
+        time.sleep(5)
+        data = board.get_board_data()
+        board.stop_stream()
+    finally:
+        board.release_session()
+
+Starting a stream selects EEG mode. Use :code:`CommandStartResist` to measure
+electrode resistance and :code:`CommandStartSignal` to resume EEG. Starting
+either mode stops the previous one. :code:`CommandStopSignal` and
+:code:`CommandStopResist` pause the corresponding mode. In each sample, the
+active rows contain EEG in microvolts or resistance in ohms, and the inactive
+rows contain NaN. Battery level is reported as a percentage.
+
 Callibri(Yellow)
 ~~~~~~~~~~~~~~~~~
 
