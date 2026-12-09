@@ -58,6 +58,8 @@ Immersive VR: A Sham-Controlled Feasibility Study](https://arxiv.org/pdf/2607.23
 * [Comparing Visual and Neural Representations for
 Imitation Learning in Robot Manipulation](https://sandergi.com/images/cse571report.pdf)
 * [Streaming P300 Acquisition and Statistical Signal Validation Across Five EEG Platforms: A Hardware-Agnostic BrainFlow/LSL Pipeline](https://arxiv.org/pdf/2609.10047)
+* [Ayesha Naikodi and Dinank Bista. 2026. SensoryTale: A Multisensory Biosignal-Driven Narrative Experience. In Adjunct Proceedings of the 39th Annual ACM Symposium on User Interface Software and Technology (UIST Adjunct '26). Association for Computing Machinery, New York, NY, USA, Article 199, 1–3. https://doi.org/10.1145/3830397.3841314](https://dl.acm.org/doi/full/10.1145/3830397.3841314)
+* 
 
 
 ## Posts
