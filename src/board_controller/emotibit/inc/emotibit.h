@@ -43,12 +43,6 @@ private:
     std::string create_header (const std::string &type_tag, uint32_t timestamp,
         uint16_t packet_number, uint16_t data_length, uint8_t protocol_version = 1,
         uint8_t data_reliability = 100);
-    std::vector<std::string> split_string (const std::string &package, char delim);
-    bool get_header (
-        const std::string &package_string, int *package_num, int *data_len, std::string &type_tag);
-    bool get_header (const std::string &package_string, int *package_num, int *data_len,
-        std::string &type_tag, std::string &serial_number);
-    std::vector<std::string> get_payload (const std::string &package_string, int data_len);
 
     int create_adv_connection ();
     int create_data_connection ();
