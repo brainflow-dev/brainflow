@@ -550,59 +550,57 @@ http_status_t http_process (http_t *http)
         }
         else if (size == 0)
         {
+            // The receive buffer reserves one extra byte for string searches and text responses.
+            ((char *)internal->data)[internal->data_size] = 0;
             char const *status_line = (char const *)internal->data;
 
-            int header_size = 0;
             char const *header_end = strstr (status_line, "\r\n\r\n");
-            if (header_end)
-            {
-                header_end += 4;
-                header_size = (int)(header_end - status_line);
-            }
-            else
+            if (!header_end)
             {
                 http->status = HTTP_STATUS_FAILED;
                 return http->status;
             }
+            size_t header_size = (size_t)(header_end + 4 - status_line);
 
             // skip http version
-            status_line = strchr (status_line, ' ');
-            if (!status_line)
+            char const *line_end = strstr (status_line, "\r\n");
+            char const *version_end =
+                (char const *)memchr (status_line, ' ', (size_t)(line_end - status_line));
+            if (!version_end)
             {
                 http->status = HTTP_STATUS_FAILED;
                 return http->status;
             }
-            ++status_line;
 
-            // extract status code
-            char status_code[16];
-            char const *status_code_end = strchr (status_line, ' ');
-            if (!status_code_end)
+            // The status code is exactly three digits followed by a space.
+            char const *code = version_end + 1;
+            if (line_end - code < 4 || code[3] != ' ')
             {
                 http->status = HTTP_STATUS_FAILED;
                 return http->status;
             }
-            memcpy (status_code, status_line, (size_t) (status_code_end - status_line));
-            status_code[status_code_end - status_line] = 0;
-            status_line = status_code_end + 1;
-            http->status_code = atoi (status_code);
+            int status_code = 0;
+            for (int i = 0; i < 3; ++i)
+            {
+                if (code[i] < '0' || code[i] > '9')
+                {
+                    http->status = HTTP_STATUS_FAILED;
+                    return http->status;
+                }
+                status_code = status_code * 10 + (code[i] - '0');
+            }
+            http->status_code = status_code;
 
             // extract reason phrase
-            char const *reason_phrase_end = strstr (status_line, "\r\n");
-            if (!reason_phrase_end)
-            {
-                http->status = HTTP_STATUS_FAILED;
-                return http->status;
-            }
-            size_t reason_phrase_len = (size_t) (reason_phrase_end - status_line);
+            char const *reason_phrase = code + 4;
+            size_t reason_phrase_len = (size_t)(line_end - reason_phrase);
             if (reason_phrase_len >= sizeof (internal->reason_phrase))
                 reason_phrase_len = sizeof (internal->reason_phrase) - 1;
-            memcpy (internal->reason_phrase, status_line, reason_phrase_len);
+            memcpy (internal->reason_phrase, reason_phrase, reason_phrase_len);
             internal->reason_phrase[reason_phrase_len] = 0;
-            status_line = reason_phrase_end + 1;
 
             // extract content type
-            char const *content_type_start = strstr (status_line, "Content-Type: ");
+            char const *content_type_start = strstr (line_end + 2, "Content-Type: ");
             if (content_type_start)
             {
                 content_type_start += strlen ("Content-Type: ");
@@ -621,10 +619,6 @@ http_status_t http_process (http_t *http)
             http->response_data = (void *)(((uintptr_t)internal->data) + header_size);
             http->response_size = internal->data_size - header_size;
 
-            // add an extra zero after the received data, but don't modify the size, so ascii
-            // results can be used as a zero terminated string. the size returned will be the string
-            // without this extra zero terminator.
-            ((char *)http->response_data)[http->response_size] = 0;
             return http->status;
         }
     }
