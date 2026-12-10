@@ -15,8 +15,7 @@ TEST (StreamerTest, StoresLongFileParametersWithoutTruncation)
     FileStreamer streamer (file_name.c_str (), file_mode.c_str (), 2);
 
     EXPECT_TRUE (streamer.check_equals ("file", file_name, file_mode));
-    EXPECT_EQ (
-        streamer.init_streamer (), (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR);
+    EXPECT_EQ (streamer.init_streamer (), (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR);
 }
 
 TEST (StreamerTest, RejectsLongMulticastAddressSafely)
@@ -46,8 +45,6 @@ TEST (StreamerTest, PreservesOrdinaryStreamerIdentity)
     PlotJugglerUDPStreamer plotjuggler_streamer ("255.255.255.255", 6677, preset_descr);
 
     EXPECT_TRUE (file_streamer.check_equals ("file", "brainflow.csv", "w"));
-    EXPECT_TRUE (
-        multicast_streamer.check_equals ("streaming_board", "239.255.255.255", "6677"));
-    EXPECT_TRUE (
-        plotjuggler_streamer.check_equals ("plotjuggler_udp", "255.255.255.255", "6677"));
+    EXPECT_TRUE (multicast_streamer.check_equals ("streaming_board", "239.255.255.255", "6677"));
+    EXPECT_TRUE (plotjuggler_streamer.check_equals ("plotjuggler_udp", "255.255.255.255", "6677"));
 }
