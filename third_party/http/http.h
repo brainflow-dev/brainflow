@@ -454,6 +454,56 @@ http_t *http_post (char const *url, void const *data, size_t size, void *memctx)
 }
 
 
+static http_status_t http_internal_parse_response (http_internal_t *internal)
+{
+    http_t *http = &internal->http;
+    char *data = (char *)internal->data;
+    // The receive buffer reserves one extra byte, including for an empty response.
+    data[internal->data_size] = 0;
+
+    char const *line_end = strpbrk (data, "\r\n");
+    if (!line_end || strncmp (line_end, "\r\n", 2) != 0)
+        return HTTP_STATUS_FAILED;
+    char const *header_end = strstr (line_end, "\r\n\r\n");
+    if (!header_end)
+        return HTTP_STATUS_FAILED;
+
+    char const *space = (char const *)memchr (data, ' ', (size_t)(line_end - data));
+    if (!space || line_end - space < 5)
+        return HTTP_STATUS_FAILED;
+
+    char const *code = space + 1;
+    if (code[0] < '1' || code[0] > '5' || code[1] < '0' || code[1] > '9' ||
+        code[2] < '0' || code[2] > '9' || code[3] != ' ')
+        return HTTP_STATUS_FAILED;
+    http->status_code = (code[0] - '0') * 100 + (code[1] - '0') * 10 + (code[2] - '0');
+
+    char const *reason_phrase = code + 4;
+    size_t reason_phrase_len = (size_t)(line_end - reason_phrase);
+    if (reason_phrase_len >= sizeof (internal->reason_phrase))
+        reason_phrase_len = sizeof (internal->reason_phrase) - 1;
+    memcpy (internal->reason_phrase, reason_phrase, reason_phrase_len);
+    internal->reason_phrase[reason_phrase_len] = 0;
+
+    char const *content_type_start = strstr (line_end + 2, "Content-Type: ");
+    if (content_type_start && content_type_start < header_end)
+    {
+        content_type_start += strlen ("Content-Type: ");
+        char const *content_type_end = strstr (content_type_start, "\r\n");
+        size_t content_type_len = (size_t)(content_type_end - content_type_start);
+        if (content_type_len >= sizeof (internal->content_type))
+            content_type_len = sizeof (internal->content_type) - 1;
+        memcpy (internal->content_type, content_type_start, content_type_len);
+        internal->content_type[content_type_len] = 0;
+    }
+
+    size_t header_size = (size_t)(header_end + 4 - data);
+    http->response_data = data + header_size;
+    http->response_size = internal->data_size - header_size;
+    return http->status_code < 300 ? HTTP_STATUS_COMPLETED : HTTP_STATUS_FAILED;
+}
+
+
 http_status_t http_process (http_t *http)
 {
     http_internal_t *internal = (http_internal_t *)http;
@@ -550,81 +600,7 @@ http_status_t http_process (http_t *http)
         }
         else if (size == 0)
         {
-            char const *status_line = (char const *)internal->data;
-
-            int header_size = 0;
-            char const *header_end = strstr (status_line, "\r\n\r\n");
-            if (header_end)
-            {
-                header_end += 4;
-                header_size = (int)(header_end - status_line);
-            }
-            else
-            {
-                http->status = HTTP_STATUS_FAILED;
-                return http->status;
-            }
-
-            // skip http version
-            status_line = strchr (status_line, ' ');
-            if (!status_line)
-            {
-                http->status = HTTP_STATUS_FAILED;
-                return http->status;
-            }
-            ++status_line;
-
-            // extract status code
-            char status_code[16];
-            char const *status_code_end = strchr (status_line, ' ');
-            if (!status_code_end)
-            {
-                http->status = HTTP_STATUS_FAILED;
-                return http->status;
-            }
-            memcpy (status_code, status_line, (size_t) (status_code_end - status_line));
-            status_code[status_code_end - status_line] = 0;
-            status_line = status_code_end + 1;
-            http->status_code = atoi (status_code);
-
-            // extract reason phrase
-            char const *reason_phrase_end = strstr (status_line, "\r\n");
-            if (!reason_phrase_end)
-            {
-                http->status = HTTP_STATUS_FAILED;
-                return http->status;
-            }
-            size_t reason_phrase_len = (size_t) (reason_phrase_end - status_line);
-            if (reason_phrase_len >= sizeof (internal->reason_phrase))
-                reason_phrase_len = sizeof (internal->reason_phrase) - 1;
-            memcpy (internal->reason_phrase, status_line, reason_phrase_len);
-            internal->reason_phrase[reason_phrase_len] = 0;
-            status_line = reason_phrase_end + 1;
-
-            // extract content type
-            char const *content_type_start = strstr (status_line, "Content-Type: ");
-            if (content_type_start)
-            {
-                content_type_start += strlen ("Content-Type: ");
-                char const *content_type_end = strstr (content_type_start, "\r\n");
-                if (content_type_end)
-                {
-                    size_t content_type_len = (size_t) (content_type_end - content_type_start);
-                    if (content_type_len >= sizeof (internal->content_type))
-                        content_type_len = sizeof (internal->content_type) - 1;
-                    memcpy (internal->content_type, content_type_start, content_type_len);
-                    internal->content_type[content_type_len] = 0;
-                }
-            }
-
-            http->status = http->status_code < 300 ? HTTP_STATUS_COMPLETED : HTTP_STATUS_FAILED;
-            http->response_data = (void *)(((uintptr_t)internal->data) + header_size);
-            http->response_size = internal->data_size - header_size;
-
-            // add an extra zero after the received data, but don't modify the size, so ascii
-            // results can be used as a zero terminated string. the size returned will be the string
-            // without this extra zero terminator.
-            ((char *)http->response_data)[http->response_size] = 0;
+            http->status = http_internal_parse_response (internal);
             return http->status;
         }
     }
