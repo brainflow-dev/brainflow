@@ -183,8 +183,8 @@ jobs:
       # bindings in production have to use libraries compiled inside this image!
       if: (matrix.os == 'ubuntu-latest')
       run: |
-        docker pull dockcross/manylinux_2_28-x64:20240418-88c04a4
-        docker run -e BRAINFLOW_VERSION -e GITHUB_WORKSPACE -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" dockcross/manylinux_2_28-x64:20240418-88c04a4 /bin/bash -e -c '
+        docker pull dockcross/manylinux_2_28-x64:20240418-88c04a4@sha256:0da4282f57c30a88bfa9796bb6d018572e0491c4888775aa325386fe851b73e0
+        docker run -e BRAINFLOW_VERSION -e GITHUB_WORKSPACE -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" dockcross/manylinux_2_28-x64:20240418-88c04a4@sha256:0da4282f57c30a88bfa9796bb6d018572e0491c4888775aa325386fe851b73e0 /bin/bash -e -c '
           # A mirror can return empty repomd.xml; discard cached metadata before retrying.
           for attempt in 1 2 3; do
             if yum install -y bluez-libs-devel dbus-devel; then

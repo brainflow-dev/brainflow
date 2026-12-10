@@ -101,8 +101,8 @@ jobs:
     - name: Compile BrainFlow in ManyLinux
       if: (matrix.os == 'ubuntu-latest')
       run: |
-        docker pull dockcross/manylinux_2_28-x64:20240418-88c04a4
-        docker run -e GITHUB_WORKSPACE -e BUILD -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" dockcross/manylinux_2_28-x64:20240418-88c04a4 /bin/bash -e -c '
+        docker pull dockcross/manylinux_2_28-x64:20240418-88c04a4@sha256:0da4282f57c30a88bfa9796bb6d018572e0491c4888775aa325386fe851b73e0
+        docker run -e GITHUB_WORKSPACE -e BUILD -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" dockcross/manylinux_2_28-x64:20240418-88c04a4@sha256:0da4282f57c30a88bfa9796bb6d018572e0491c4888775aa325386fe851b73e0 /bin/bash -e -c '
           for attempt in 1 2 3; do
             if yum install -y bluez-libs-devel dbus-devel; then
               break
