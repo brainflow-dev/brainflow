@@ -328,6 +328,22 @@ jobs:
         cd %GITHUB_WORKSPACE%\rust_package\brainflow
         cargo run --example=eeg_metrics
       shell: cmd
+    - name: Save win64 libraries for release packaging
+      if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: release-libs-win64
+        path: installed64/lib
+        if-no-files-found: error
+        overwrite: true
+    - name: Save win32 libraries for release packaging
+      if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: release-libs-win32
+        path: installed32/lib
+        if-no-files-found: error
+        overwrite: true
     # Start Deploy Stage
     - name: Install Python AWS Tools
       run: |

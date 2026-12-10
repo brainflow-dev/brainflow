@@ -568,6 +568,22 @@ jobs:
       run: |
         cd $GITHUB_WORKSPACE/nodejs_package/tests
         npm run bandpower_all
+    - name: Save linux libraries for release packaging
+      if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && runner.os == 'Linux'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: release-libs-linux
+        path: installed_docker/lib
+        if-no-files-found: error
+        overwrite: true
+    - name: Save macos libraries for release packaging
+      if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && runner.os == 'macOS'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: release-libs-macos
+        path: installed/lib
+        if-no-files-found: error
+        overwrite: true
     # deploy started
     - name: Install AWS CLI
       run: sudo -H python3 -m pip install awscli
