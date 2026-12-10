@@ -23,6 +23,7 @@ class Agent : public SimpleDBusLegacy::Proxy {
     void set_capabilities(Capabilities capabilities);
 
     // ----- METHODS -----
+    // Pairing and authorization requests are rejected unless the corresponding callback is configured.
     void set_on_request_pin_code(std::function<std::string()> callback);
     void clear_on_request_pin_code();
 
