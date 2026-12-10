@@ -13,7 +13,7 @@
 #endif
 
 #if defined(__linux__) && defined(__GLIBC__) && defined(__x86_64__) && !defined(__ANDROID__)
-#include <link.h>
+#include <dlfcn.h>
 #define BRAINBIT2_LINUX
 #endif
 
@@ -21,8 +21,8 @@ using namespace neurosdk2;
 
 #ifdef BRAINBIT2_LINUX
 // NeuroSDK2 for Linux is built with libstdc++ and also depends on libc++abi.
-// Give the SDK a private link namespace rooted at libstdc++ so both sides of
-// its Bluetooth error handling use the same C++ exception runtime.
+// Bind C++ exceptions to libstdc++ before loading the vendor ABI dependency.
+// Keep GLib and its thread-local state in the application's link namespace.
 class BrainBit2Library
 {
 public:
@@ -34,18 +34,17 @@ public:
     {
         if (!runtime)
         {
-            runtime = dlmopen (LM_ID_NEWLM, "libstdc++.so.6", RTLD_NOW | RTLD_LOCAL);
+            runtime = dlopen ("libstdc++.so.6", RTLD_NOW | RTLD_GLOBAL);
         }
-        Lmid_t ns;
-        if (!handle && runtime && dlinfo (runtime, RTLD_DI_LMID, &ns) == 0)
+        if (!handle && runtime)
         {
             if (!abi)
             {
-                abi = dlmopen (ns, (directory + "libneurosdk2-cxxabi.so").c_str (), RTLD_NOW);
+                abi = dlopen ((directory + "libneurosdk2-cxxabi.so").c_str (), RTLD_NOW);
             }
             if (abi)
             {
-                handle = dlmopen (ns, (directory + "libneurosdk2.so").c_str (), RTLD_NOW);
+                handle = dlopen ((directory + "libneurosdk2.so").c_str (), RTLD_NOW);
             }
         }
         return handle != nullptr;
@@ -124,7 +123,7 @@ bool BrainBit2::load_sdk ()
         return false;
     }
 #ifdef BRAINBIT2_LINUX
-    // GLib registers the vendor's D-Bus types once for the lifetime of this namespace.
+    // GLib retains registered D-Bus types across sessions.
     static auto linux_library = std::make_shared<BrainBit2Library> (directory);
     library = linux_library;
 #else
