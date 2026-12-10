@@ -42,6 +42,7 @@ final class BrainFlowTests: XCTestCase {
     func testBoardIdsMatchNativeConstants() {
         XCTAssertEqual(BoardIds.SYNCHRONI_NEO_8_CHANNELS_BOARD.rawValue, 61)
         XCTAssertEqual(BoardIds.SHIMMER3_BOARD.rawValue, 68)
+        XCTAssertEqual(BoardIds.BRAINBIT_2_BOARD.rawValue, 74)
     }
 
     func testBoardShimRejectsInvalidArgumentsBeforeNativeCalls() throws {

@@ -62,6 +62,7 @@ SET (BOARD_CONTROLLER_SRC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/gtec/unicorn_board.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/neuromd/neuromd_board.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/neuromd/brainbit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/neuromd/brainbit2.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/neuromd/callibri.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/neuromd/callibri_eeg.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/neuromd/callibri_ecg.cpp
@@ -183,6 +184,8 @@ set_target_properties (${BOARD_CONTROLLER_NAME}
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/compiled
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/compiled
 )
+
+include (${CMAKE_CURRENT_SOURCE_DIR}/third_party/neurosdk2/build.cmake)
 
 if (USE_LIBFTDI)
     find_package (LibFTDI1 NO_MODULE)

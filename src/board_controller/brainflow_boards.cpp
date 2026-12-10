@@ -1217,6 +1217,19 @@ BrainFlowBoards::BrainFlowBoards()
         {"battery_channel", 16},
         {"other_channels", {17}}
     };
+    brainflow_boards_json["boards"]["74"]["default"] =
+    {
+        {"name", "BrainBit2"},
+        {"sampling_rate", 250},
+        {"package_num_channel", 0},
+        {"eeg_channels", {1, 2, 3, 4}},
+        {"eeg_names", "Ch1,Ch2,Ch3,Ch4"},
+        {"resistance_channels", {5, 6, 7, 8}},
+        {"battery_channel", 9},
+        {"timestamp_channel", 10},
+        {"marker_channel", 11},
+        {"num_rows", 12}
+    };
 }
 
 BrainFlowBoards boards_struct;

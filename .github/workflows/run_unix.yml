@@ -215,6 +215,8 @@ jobs:
       run: |
         cd $GITHUB_WORKSPACE/python_package
         sudo -H python3 -m pip install -U .
+    - name: Check bundled BrainBit 2 runtime
+      run: sudo -H python3 $GITHUB_WORKSPACE/python_package/examples/tests/brainbit2_package.py
     - name: Build Node Package
       run: |
         cd $GITHUB_WORKSPACE/nodejs_package/brainflow

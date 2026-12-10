@@ -1,0 +1,9 @@
+[submodule "neurosdk2-windows"]
+	path = third_party/neurosdk2/windows
+	url = https://github.com/BrainbitLLC/neurosdk2-cpp.git
+[submodule "neurosdk2-macos"]
+	path = third_party/neurosdk2/macos
+	url = https://github.com/BrainbitLLC/apple_neurosdk2.git
+[submodule "neurosdk2-linux"]
+	path = third_party/neurosdk2/linux
+	url = https://github.com/BrainbitLLC/linux_neurosdk2.git

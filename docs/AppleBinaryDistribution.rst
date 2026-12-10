@@ -36,6 +36,7 @@ The generated package contains the BrainFlow Swift API plus binary targets for:
 - :code:`BoardController.xcframework`
 - :code:`DataHandler.xcframework`
 - :code:`MLModule.xcframework`
+- :code:`neurosdk2.xcframework` for BrainBit 2 on macOS
 
 The artifact directory also includes :code:`checksums.sha256` and
 :code:`BrainFlowAppleXCFrameworks.zip.sha256`; :code:`tools/apple/verify_xcframeworks.sh`
@@ -53,11 +54,11 @@ embeds and signs the binary frameworks during app builds.
 
 Use :code:`BrainFlowSwiftPackageRemote` as the release-facing Swift package template when
 publishing from GitHub Releases, a CDN, or another public HTTPS host. It declares URL-based binary
-targets for :code:`BoardController`, :code:`DataHandler`, and :code:`MLModule` using the checksums
-from :code:`swiftpm-checksums.json`.
+targets for the three core frameworks and includes :code:`neurosdk2` as a macOS dependency.
+Their checksums come from :code:`swiftpm-checksums.json`.
 
 The artifact directory may also include optional board vendor XCFrameworks such as Muse, Ganglion,
-BrainBit, or NeuroSDK libraries. Those are not dependencies of the core :code:`BrainFlow` Swift
+or first-generation BrainBit libraries. Those are not dependencies of the core :code:`BrainFlow` Swift
 product; embed the optional vendor frameworks explicitly when the app enables boards that require
 them.
 
@@ -113,7 +114,8 @@ release. For each BrainFlow release or Apple-library refresh:
    :code:`build/apple_xcframeworks/XCFrameworks`.
 7. Publish :code:`SwiftPMArtifacts/BoardController.xcframework.zip`,
    :code:`SwiftPMArtifacts/DataHandler.xcframework.zip`,
-   :code:`SwiftPMArtifacts/MLModule.xcframework.zip`, :code:`swiftpm-checksums.txt`,
+   :code:`SwiftPMArtifacts/MLModule.xcframework.zip`, :code:`SwiftPMArtifacts/neurosdk2.xcframework.zip`,
+   :code:`swiftpm-checksums.txt`,
    :code:`swiftpm-checksums.json`, :code:`BrainFlowAppleXCFrameworks.zip`,
    :code:`BrainFlowAppleXCFrameworks.zip.sha256`, :code:`checksums.sha256`, and
    :code:`manifest.json` from the same CI run or GitHub Release.
