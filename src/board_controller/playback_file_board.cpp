@@ -13,8 +13,8 @@
 
 #include "playback_file_board.h"
 
-#include <cmath>
 #include "timestamp.h"
+#include <cmath>
 
 #define SET_LOOPBACK_TRUE "loopback_true"
 #define SET_LOOPBACK_FALSE "loopback_false"
