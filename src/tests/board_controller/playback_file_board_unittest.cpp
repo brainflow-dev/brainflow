@@ -9,39 +9,39 @@
 
 namespace
 {
-class TemporaryPlaybackFile
-{
-public:
-    TemporaryPlaybackFile (const std::string &name, const std::string &contents)
+    class TemporaryPlaybackFile
     {
-        path = testing::TempDir ();
-        if ((!path.empty ()) && (path.back () != '/') && (path.back () != '\\'))
+    public:
+        TemporaryPlaybackFile (const std::string &name, const std::string &contents)
         {
-            path += '/';
+            path = testing::TempDir ();
+            if ((!path.empty ()) && (path.back () != '/') && (path.back () != '\\'))
+            {
+                path += '/';
+            }
+            path += name;
+
+            std::ofstream stream (path, std::ios::binary);
+            stream << contents;
+            created = stream.good ();
         }
-        path += name;
 
-        std::ofstream stream (path, std::ios::binary);
-        stream << contents;
-        created = stream.good ();
-    }
+        ~TemporaryPlaybackFile ()
+        {
+            std::remove (path.c_str ());
+        }
 
-    ~TemporaryPlaybackFile ()
+        std::string path;
+        bool created;
+    };
+
+    BrainFlowInputParams playback_params (const std::string &path)
     {
-        std::remove (path.c_str ());
+        BrainFlowInputParams params;
+        params.file = path;
+        params.master_board = (int)BoardIds::SYNTHETIC_BOARD;
+        return params;
     }
-
-    std::string path;
-    bool created;
-};
-
-BrainFlowInputParams playback_params (const std::string &path)
-{
-    BrainFlowInputParams params;
-    params.file = path;
-    params.master_board = (int)BoardIds::SYNTHETIC_BOARD;
-    return params;
-}
 } // namespace
 
 TEST (PlaybackFileBoardTest, RejectsEmptyPlaybackFile)
@@ -50,8 +50,7 @@ TEST (PlaybackFileBoardTest, RejectsEmptyPlaybackFile)
     ASSERT_TRUE (file.created);
     PlaybackFileBoard board (playback_params (file.path));
 
-    EXPECT_EQ (
-        board.prepare_session (), (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR);
+    EXPECT_EQ (board.prepare_session (), (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR);
 }
 
 TEST (PlaybackFileBoardTest, AcceptsNonemptyPlaybackFileWithoutTrailingNewline)
