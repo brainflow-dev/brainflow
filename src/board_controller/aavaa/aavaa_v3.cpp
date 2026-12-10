@@ -514,7 +514,7 @@ void AAVAAv3::read_data (
             continue;
         }
 
-        uint8_t *data_frame = new uint8_t[SIZE_OF_DATA_FRAME];
+        uint8_t data_frame[SIZE_OF_DATA_FRAME];
         for (int i = 0; i < SIZE_OF_DATA_FRAME; ++i)
         {
             data_frame[i] = Incoming_BLE_Data_Buffer.front ();
@@ -563,9 +563,10 @@ void AAVAAv3::read_data (
         // timestamp
         try
         {
+            uint32_t device_timestamp;
+            std::memcpy (&device_timestamp, data_frame + 42, sizeof (device_timestamp));
             package[board_descr["default"]["other_channels"][1].get<int> ()] =
-                *reinterpret_cast<uint32_t *> (data_frame + 42) *
-                TIMESTAMP_SCALE; // get_timestamp ();
+                device_timestamp * TIMESTAMP_SCALE;
         }
         catch (const std::exception &e)
         {
@@ -577,6 +578,5 @@ void AAVAAv3::read_data (
 
         push_package (package);
         delete[] package;
-        delete[] data_frame;
     }
 }
