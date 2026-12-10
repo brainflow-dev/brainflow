@@ -50,8 +50,6 @@ namespace GanglionLib
             timeout = 0;
             uart_port[0] = '\0';
         }
-
-
     };
 
 #pragma pack(pop)
