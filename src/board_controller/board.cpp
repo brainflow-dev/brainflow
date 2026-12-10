@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <new>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -404,6 +406,11 @@ int Board::parse_streamer_params (const char *streamer_params, std::string &stre
 int Board::get_current_board_data (
     int num_samples, int preset, double *data_buf, int *returned_samples)
 {
+    if (num_samples < 0)
+    {
+        return (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
+    }
+
     std::string preset_str = preset_to_string (preset);
     if (board_descr.find (preset_str) == board_descr.end ())
     {
@@ -426,9 +433,33 @@ int Board::get_current_board_data (
     }
 
     int num_rows = (int)board_descr[preset_str]["num_rows"];
+    if (num_rows <= 0)
+    {
+        return (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
+    }
 
-    double *buf = new double[num_samples * num_rows];
-    int num_data_points = (int)dbs[preset]->get_current_data (num_samples, buf);
+    size_t requested_samples = (size_t)num_samples;
+    size_t available_samples = dbs[preset]->get_data_count ();
+    size_t samples_to_copy = std::min (requested_samples, available_samples);
+    size_t row_count = (size_t)num_rows;
+    size_t max_elements = std::numeric_limits<size_t>::max () / sizeof (double);
+    if (samples_to_copy > max_elements / row_count)
+    {
+        return (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
+    }
+
+    size_t buffer_size = samples_to_copy * row_count;
+    double *buf = nullptr;
+    if (buffer_size > 0)
+    {
+        buf = new (std::nothrow) double[buffer_size];
+        if (!buf)
+        {
+            return (int)BrainFlowExitCodes::INVALID_BUFFER_SIZE_ERROR;
+        }
+    }
+
+    int num_data_points = (int)dbs[preset]->get_current_data (samples_to_copy, buf);
     reshape_data (num_data_points, preset, buf, data_buf);
     delete[] buf;
     *returned_samples = num_data_points;
@@ -495,7 +526,7 @@ void Board::reshape_data (int data_count, int preset, const double *buf, double 
     {
         for (int j = 0; j < num_rows; j++)
         {
-            output_buf[j * data_count + i] = buf[i * num_rows + j];
+            output_buf[(size_t)j * data_count + i] = buf[(size_t)i * num_rows + j];
         }
     }
 }
