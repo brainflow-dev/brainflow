@@ -7,6 +7,16 @@
 #include "get_dll_dir.h"
 #include "timestamp.h"
 
+namespace
+{
+constexpr uint16_t explore_timestamp_size = sizeof (uint32_t);
+constexpr uint16_t explore_footer_size = 4;
+constexpr int orientation_channels_per_sensor = 3;
+constexpr int orientation_datapoints = 3 * orientation_channels_per_sensor;
+constexpr uint16_t orientation_payload_size =
+    orientation_datapoints * sizeof (int16_t) + explore_footer_size;
+}
+
 Explore::Explore (int board_id, struct BrainFlowInputParams params) : BTLibBoard (board_id, params)
 {
     keep_alive = false;
@@ -283,12 +293,14 @@ void Explore::read_thread ()
         // safe_logger (spdlog::level::trace, "header pid counter size timestamp: {} {} {} {}",
         //     header.pid, header.counter, header.payload_size, header.timestamp);
 
-        header.payload_size -= 4; // its because of timestamp which moved to header from the package
-        if (header.payload_size < 1)
+        if (header.payload_size < explore_timestamp_size)
         {
-            safe_logger (spdlog::level::err, "negative size for payload");
+            safe_logger (
+                spdlog::level::err, "Invalid payload size: {}", header.payload_size);
             continue;
         }
+        // The timestamp was moved from the payload to ExploreHeader.
+        header.payload_size -= explore_timestamp_size;
 
         while ((res != header.payload_size) && (keep_alive))
         {
@@ -297,6 +309,12 @@ void Explore::read_thread ()
         if (!keep_alive)
         {
             break;
+        }
+        if (header.payload_size < explore_footer_size)
+        {
+            safe_logger (spdlog::level::err, "Payload does not contain a complete footer: {}",
+                header.payload_size);
+            continue;
         }
 
         switch (header.pid)
@@ -350,6 +368,11 @@ void Explore::parse_orientation_data (
     const ExploreHeader *header, double *package, unsigned char *payload)
 {
     int payload_size = header->payload_size;
+    if (payload_size != orientation_payload_size)
+    {
+        safe_logger (spdlog::level::warn, "Invalid payload size for Orn package: {}", payload_size);
+        return;
+    }
     if ((payload[payload_size - 4] != 0xAF) || (payload[payload_size - 3] != 0xBE) ||
         (payload[payload_size - 2] != 0xAD) || (payload[payload_size - 1] != 0xDE))
     {
@@ -357,29 +380,46 @@ void Explore::parse_orientation_data (
             payload[payload_size - 3], payload[payload_size - 2], payload[payload_size - 1]);
         return;
     }
-    payload_size = payload_size - 4;
 
     std::vector<int> accel_channels = board_descr["auxiliary"]["accel_channels"];
     std::vector<int> gyro_channels = board_descr["auxiliary"]["gyro_channels"];
     std::vector<int> magnetometer_channels = board_descr["auxiliary"]["magnetometer_channels"];
-
-    if (payload_size % 2 != 0) // 2 is int16
+    int num_aux_rows = board_descr["auxiliary"]["num_rows"];
+    int timestamp_channel = board_descr["auxiliary"]["timestamp_channel"];
+    int package_num_channel = board_descr["auxiliary"]["package_num_channel"];
+    auto channels_are_valid = [num_aux_rows] (const std::vector<int> &channels) {
+        if (channels.size () != orientation_channels_per_sensor)
+        {
+            return false;
+        }
+        for (int channel : channels)
+        {
+            if ((channel < 0) || (channel >= num_aux_rows))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    if ((!channels_are_valid (accel_channels)) || (!channels_are_valid (gyro_channels)) ||
+        (!channels_are_valid (magnetometer_channels)) || (timestamp_channel < 0) ||
+        (timestamp_channel >= num_aux_rows) || (package_num_channel < 0) ||
+        (package_num_channel >= num_aux_rows))
     {
-        safe_logger (spdlog::level::warn, "Invalid payload size for Orn package: {}", payload_size);
+        safe_logger (spdlog::level::warn, "Invalid channel layout for Orn package");
         return;
     }
-    int num_datapoints = payload_size / 2;
 
-    for (int i = 0; i < num_datapoints; i++)
+    for (int i = 0; i < orientation_datapoints; i++)
     {
         double data = (double)cast_16bit_to_int32_swap_order ((unsigned char *)(payload + 2 * i));
         if (i < 3)
         {
-            package[accel_channels[i]] = 0.061 * data;
+            package[accel_channels.at (i)] = 0.061 * data;
         }
         else if (i < 6)
         {
-            package[gyro_channels[i - 3]] = 8.750 * data;
+            package[gyro_channels.at (i - 3)] = 8.750 * data;
         }
         else
         {
@@ -387,11 +427,11 @@ void Explore::parse_orientation_data (
             {
                 data *= -1; // no idea why, copypaste, maybe bug in fw
             }
-            package[magnetometer_channels[i - 6]] = 1.52 * data;
+            package[magnetometer_channels.at (i - 6)] = 1.52 * data;
         }
     }
-    package[board_descr["auxiliary"]["timestamp_channel"].get<int> ()] = get_timestamp ();
-    package[board_descr["auxiliary"]["package_num_channel"].get<int> ()] = header->counter;
+    package[timestamp_channel] = get_timestamp ();
+    package[package_num_channel] = header->counter;
     push_package (package, (int)BrainFlowPresets::AUXILIARY_PRESET);
 }
 
