@@ -116,6 +116,20 @@ int SocketServerTCP::send (const void *data, int size)
     return res;
 }
 
+void SocketServerTCP::close_client ()
+{
+    client_connected = false;
+    if (connected_socket != INVALID_SOCKET)
+    {
+        closesocket (connected_socket);
+        connected_socket = INVALID_SOCKET;
+    }
+    while (!temp_buffer.empty ())
+    {
+        temp_buffer.pop ();
+    }
+}
+
 int SocketServerTCP::recv (void *data, int size)
 {
     if (connected_socket == INVALID_SOCKET)
@@ -125,6 +139,18 @@ int SocketServerTCP::recv (void *data, int size)
     int res = ::recv (connected_socket, (char *)data, size, 0);
     if (res == SOCKET_ERROR)
     {
+        int error_code = WSAGetLastError ();
+        if ((error_code != WSAEINTR) && (error_code != WSAEWOULDBLOCK) &&
+            (error_code != WSAETIMEDOUT))
+        {
+            close_client ();
+        }
+        WSASetLastError (error_code);
+        return -1;
+    }
+    if (res == 0)
+    {
+        close_client ();
         return -1;
     }
     for (int i = 0; i < res; i++)
@@ -168,11 +194,7 @@ void SocketServerTCP::close ()
     {
         accept_thread.join ();
     }
-    if (connected_socket != INVALID_SOCKET)
-    {
-        closesocket (connected_socket);
-        connected_socket = INVALID_SOCKET;
-    }
+    close_client ();
     if (wsa_initialized)
     {
         WSACleanup ();
@@ -185,6 +207,7 @@ void SocketServerTCP::close ()
 ///////////////////////////////
 #else
 
+#include <errno.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 
@@ -279,6 +302,20 @@ int SocketServerTCP::send (const void *data, int size)
     return res;
 }
 
+void SocketServerTCP::close_client ()
+{
+    client_connected = false;
+    if (connected_socket != -1)
+    {
+        ::close (connected_socket);
+        connected_socket = -1;
+    }
+    while (!temp_buffer.empty ())
+    {
+        temp_buffer.pop ();
+    }
+}
+
 int SocketServerTCP::recv (void *data, int size)
 {
     if (connected_socket <= 0)
@@ -288,7 +325,18 @@ int SocketServerTCP::recv (void *data, int size)
     int res = ::recv (connected_socket, (char *)data, size, 0);
     if (res < 0)
     {
+        int error_code = errno;
+        if ((error_code != EINTR) && (error_code != EAGAIN) && (error_code != EWOULDBLOCK))
+        {
+            close_client ();
+        }
+        errno = error_code;
         return res;
+    }
+    if (res == 0)
+    {
+        close_client ();
+        return -1;
     }
     for (int i = 0; i < res; i++)
     {
@@ -331,10 +379,6 @@ void SocketServerTCP::close ()
     {
         accept_thread.join ();
     }
-    if (connected_socket != -1)
-    {
-        ::close (connected_socket);
-        connected_socket = -1;
-    }
+    close_client ();
 }
 #endif
