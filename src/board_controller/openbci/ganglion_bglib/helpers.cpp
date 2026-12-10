@@ -22,6 +22,9 @@
 
 namespace GanglionLib
 {
+    const int BGAPI_PAYLOAD_LENGTH_HIGH_MASK = 0x07;
+    const int GANGLION_NOTIFICATION_SIZE = 20;
+
     extern volatile int exit_code;
     extern int timeout;
     extern volatile bd_addr connect_addr;
@@ -30,6 +33,27 @@ namespace GanglionLib
     extern char uart_port[1024];
     extern volatile State state;
     extern std::condition_variable cv;
+
+    static bool has_valid_attribute_value_payload (
+        const struct ble_msg *msg, const unsigned char *data, int payload_length)
+    {
+        if (msg != ble_get_msg (ble_evt_attclient_attribute_value_idx))
+        {
+            return true;
+        }
+
+        if ((data == NULL) ||
+            (payload_length !=
+                (int)sizeof (struct ble_msg_attclient_attribute_value_evt_t) +
+                    GANGLION_NOTIFICATION_SIZE))
+        {
+            return false;
+        }
+
+        const struct ble_msg_attclient_attribute_value_evt_t *event =
+            (const struct ble_msg_attclient_attribute_value_evt_t *)data;
+        return event->value.len == GANGLION_NOTIFICATION_SIZE;
+    }
 
     void output (uint8 len1, uint8 *data1, uint16 len2, uint8 *data2)
     {
@@ -56,10 +80,11 @@ namespace GanglionLib
             exit_code = (int)GanglionLib::PORT_OPEN_ERROR;
             return 1; // fails to read
         }
-        if (hdr.lolen)
+        int payload_length = ((hdr.type_hilen & BGAPI_PAYLOAD_LENGTH_HIGH_MASK) << 8) | hdr.lolen;
+        if (payload_length)
         {
-            data = new unsigned char[hdr.lolen];
-            r = uart_rx (hdr.lolen, data, UART_TIMEOUT);
+            data = new unsigned char[payload_length];
+            r = uart_rx (payload_length, data, UART_TIMEOUT);
             if (r <= 0)
             {
                 exit_code = (int)GanglionLib::PORT_OPEN_ERROR;
@@ -69,7 +94,7 @@ namespace GanglionLib
         }
 
         const struct ble_msg *msg = ble_get_msg_hdr (hdr);
-        if (msg)
+        if ((msg) && (has_valid_attribute_value_payload (msg, data, payload_length)))
         {
             msg->handler (data);
         }
