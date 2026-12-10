@@ -46,6 +46,7 @@ SET (TESTS_SRC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tests/board_controller/http_response_unittest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tests/board_controller/emotibit_packet_unittest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tests/board_controller/ssdp_response_unittest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/tests/board_controller/streamer_unittest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tests/utils/bluetooth/socket_bluetooth_test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tests/utils/bluetooth/bluetooth_functions_unittest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tests/utils/custom_cast_unittest.cpp

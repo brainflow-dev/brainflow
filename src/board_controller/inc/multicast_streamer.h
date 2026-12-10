@@ -18,7 +18,6 @@ public:
     void stream_data (double *data);
 
 private:
-    char ip[128];
     int port;
     MultiCastServer *server;
     DataBuffer *db;

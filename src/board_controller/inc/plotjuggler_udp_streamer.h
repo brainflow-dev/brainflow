@@ -22,7 +22,6 @@ public:
     void stream_data (double *data);
 
 private:
-    char ip[128];
     int port;
     SocketClientUDP *socket;
     DataBuffer *db;
