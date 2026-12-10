@@ -48,11 +48,22 @@ jobs:
         done
     - name: Build Android AAR
       run: python3 $GITHUB_WORKSPACE/tools/build_android_aar.py --android-sdk-root ${ANDROID_SDK_ROOT} --android-api-level ${ANDROID_API_LEVEL} --output $GITHUB_WORKSPACE/tools/brainflow-android.aar
-    - name: Install AWS CLI
-      run: sudo -H python3 -m pip install awscli==1.35.24
-    - name: Upload To AWS
-      if: ${{ github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' }}
-      run: aws s3 cp $GITHUB_WORKSPACE/tools/brainflow-android.aar s3://brainflow/$GITHUB_SHA/brainflow-android.aar
-      env:
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    - name: Save android build for staging
+      if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && github.ref_protected
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: native-android
+        path: tools/brainflow-android.aar
+        if-no-files-found: error
+        include-hidden-files: true
+
+  stage-android:
+    needs: RunAndroid
+    if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && github.ref_protected
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/stage-native-artifact.yml
+    with:
+      artifact: native-android
+      destination: ''

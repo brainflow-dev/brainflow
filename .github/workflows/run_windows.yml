@@ -328,24 +328,41 @@ jobs:
         cd %GITHUB_WORKSPACE%\rust_package\brainflow
         cargo run --example=eeg_metrics
       shell: cmd
-    # Start Deploy Stage
-    - name: Install Python AWS Tools
-      run: |
-        python -m pip install awscli
-      shell: cmd
-    - name: Upload x86 Libs to AWS
-      if: ${{ github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' }}
-      run: |
-        aws s3 cp %GITHUB_WORKSPACE%\installed32\ s3://brainflow/%GITHUB_SHA%/win32 --recursive
-      shell: cmd
-      env:
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-    - name: Upload x64 Libs to AWS
-      if: ${{ github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' }}
-      run: |
-        aws s3 cp %GITHUB_WORKSPACE%\installed64\ s3://brainflow/%GITHUB_SHA%/win64 --recursive
-      shell: cmd
-      env:
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    - name: Save win32 build for staging
+      if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && github.ref_protected
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: native-win32
+        path: installed32
+        if-no-files-found: error
+        include-hidden-files: true
+    - name: Save win64 build for staging
+      if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && github.ref_protected
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: native-win64
+        path: installed64
+        if-no-files-found: error
+        include-hidden-files: true
+
+  stage-win32:
+    needs: RunWindows
+    if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && github.ref_protected
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/stage-native-artifact.yml
+    with:
+      artifact: native-win32
+      destination: 'win32/'
+
+  stage-win64:
+    needs: RunWindows
+    if: github.event_name == 'push' && github.repository == 'brainflow-dev/brainflow' && github.ref_protected
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/stage-native-artifact.yml
+    with:
+      artifact: native-win64
+      destination: 'win64/'
