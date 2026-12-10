@@ -276,8 +276,7 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
             if (std::isfinite (cur_index) && (cur_index < 100.0))
             {
                 size_t new_pos = (size_t)(cur_index * (offsets.size () / 100.0));
-                if ((new_pos < offsets.size ()) &&
-                    (fseek (fp, offsets[new_pos], SEEK_SET) == 0))
+                if ((new_pos < offsets.size ()) && (fseek (fp, offsets[new_pos], SEEK_SET) == 0))
                 {
                     safe_logger (spdlog::level::trace, "set position in a file to {}", new_pos);
                 }
