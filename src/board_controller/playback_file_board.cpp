@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <sstream>
 #include <stdio.h>
 #include <string.h>
@@ -84,7 +85,7 @@ int PlaybackFileBoard::prepare_session ()
         }
         else
         {
-            file_offsets.push_back (offsets);
+            file_offsets[(int)BrainFlowPresets::DEFAULT_PRESET] = offsets;
         }
     }
     if (!params.file_aux.empty ())
@@ -97,7 +98,7 @@ int PlaybackFileBoard::prepare_session ()
         }
         else
         {
-            file_offsets.push_back (offsets);
+            file_offsets[(int)BrainFlowPresets::AUXILIARY_PRESET] = offsets;
         }
     }
     if (!params.file_anc.empty ())
@@ -110,7 +111,7 @@ int PlaybackFileBoard::prepare_session ()
         }
         else
         {
-            file_offsets.push_back (offsets);
+            file_offsets[(int)BrainFlowPresets::ANCILLARY_PRESET] = offsets;
         }
     }
 
@@ -215,12 +216,25 @@ int PlaybackFileBoard::release_session ()
         free_packages ();
         initialized = false;
     }
-    file_offsets.clear ();
+    file_offsets = {};
     return (int)BrainFlowExitCodes::STATUS_OK;
 }
 
 void PlaybackFileBoard::read_thread (int preset, std::string file)
 {
+    if ((preset < 0) || ((size_t)preset >= pos_percentage.size ()) ||
+        ((size_t)preset >= file_offsets.size ()))
+    {
+        safe_logger (spdlog::level::err, "invalid preset {} for playback file", preset);
+        return;
+    }
+    size_t preset_index = (size_t)preset;
+    if (file_offsets[preset_index].empty ())
+    {
+        safe_logger (spdlog::level::err, "no file offsets for preset {}", preset);
+        return;
+    }
+
     std::string preset_str = preset_to_string (preset);
     if (board_descr.find (preset_str) == board_descr.end ())
     {
@@ -255,22 +269,29 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
         auto start = std::chrono::high_resolution_clock::now ();
         // prevent race condition with another config_board method call
         lock.lock ();
-        double cur_index = pos_percentage[preset];
-        if ((int)cur_index >= 0)
+        double cur_index = pos_percentage[preset_index];
+        if (cur_index >= 0.0)
         {
-            int new_pos = (int)(cur_index * (file_offsets[preset].size () / 100.0));
-            try
+            const std::vector<long int> &offsets = file_offsets[preset_index];
+            if (std::isfinite (cur_index) && (cur_index < 100.0))
             {
-                fseek (fp, file_offsets[preset][new_pos], SEEK_SET);
-                safe_logger (spdlog::level::trace, "set position in a file to {}", new_pos);
+                size_t new_pos = (size_t)(cur_index * (offsets.size () / 100.0));
+                if ((new_pos < offsets.size ()) &&
+                    (fseek (fp, offsets[new_pos], SEEK_SET) == 0))
+                {
+                    safe_logger (spdlog::level::trace, "set position in a file to {}", new_pos);
+                }
+                else
+                {
+                    safe_logger (spdlog::level::warn, "failed to set position in a file");
+                }
             }
-            catch (...)
+            else
             {
-                // should never happen since input is already validated
                 safe_logger (spdlog::level::warn, "invalid position in a file");
             }
             last_timestamp = -1;
-            pos_percentage[preset] = -1;
+            pos_percentage[preset_index] = -1;
         }
         lock.unlock ();
         char *res = fgets (buf, sizeof (buf), fp);
