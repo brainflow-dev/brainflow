@@ -4,6 +4,7 @@
 #include <thread>
 
 #include "brainbit2.h"
+#include "get_dll_dir.h"
 #include "runtime_dll_loader.h"
 #include "timestamp.h"
 
@@ -25,6 +26,10 @@ using namespace neurosdk2;
 class BrainBit2Library
 {
 public:
+    explicit BrainBit2Library (const std::string &dir) : directory (dir)
+    {
+    }
+
     bool load_library ()
     {
         if (!runtime)
@@ -34,7 +39,14 @@ public:
         Lmid_t ns;
         if (!handle && runtime && dlinfo (runtime, RTLD_DI_LMID, &ns) == 0)
         {
-            handle = dlmopen (ns, "libneurosdk2.so", RTLD_NOW | RTLD_LOCAL);
+            if (!abi)
+            {
+                abi = dlmopen (ns, (directory + "libneurosdk2-cxxabi.so").c_str (), RTLD_NOW);
+            }
+            if (abi)
+            {
+                handle = dlmopen (ns, (directory + "libneurosdk2.so").c_str (), RTLD_NOW);
+            }
         }
         return handle != nullptr;
     }
@@ -47,13 +59,23 @@ public:
     ~BrainBit2Library ()
     {
         if (handle)
+        {
             dlclose (handle);
+        }
+        if (abi)
+        {
+            dlclose (abi);
+        }
         if (runtime)
+        {
             dlclose (runtime);
+        }
     }
 
 private:
+    std::string directory;
     void *runtime = nullptr;
+    void *abi = nullptr;
     void *handle = nullptr;
 };
 #else
@@ -95,12 +117,19 @@ BrainBit2::~BrainBit2 ()
 
 bool BrainBit2::load_sdk ()
 {
+    char directory[4096] {};
+    if (!get_dll_path (directory) || !directory[0])
+    {
+        safe_logger (spdlog::level::err, "Cannot locate the BoardController library directory.");
+        return false;
+    }
 #ifdef BRAINBIT2_LINUX
     // GLib registers the vendor's D-Bus types once for the lifetime of this namespace.
-    static auto linux_library = std::make_shared<BrainBit2Library> ();
+    static auto linux_library = std::make_shared<BrainBit2Library> (directory);
     library = linux_library;
 #else
-    library = std::make_shared<BrainBit2Library> (sdk_name ());
+    std::string sdk_path = std::string (directory) + sdk_name ();
+    library = std::make_shared<BrainBit2Library> (sdk_path.c_str ());
 #endif
     if (!library->load_library ())
     {
@@ -203,7 +232,7 @@ int BrainBit2::prepare_session ()
     if (!sdk_name () || !load_sdk ())
     {
         safe_logger (
-            spdlog::level::err, "Install the BrainBit NeuroSDK2 runtime for this platform.");
+            spdlog::level::err, "Cannot load the bundled BrainBit NeuroSDK2 runtime on this platform.");
         return (int)BrainFlowExitCodes::UNSUPPORTED_BOARD_ERROR;
     }
 

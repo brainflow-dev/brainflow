@@ -11,6 +11,7 @@ import com.google.gson.Gson;
 import com.sun.jna.JNIEnv;
 import com.sun.jna.Library;
 import com.sun.jna.Native;
+import com.sun.jna.Platform;
 
 /**
  * BoardShim class to communicate with a board
@@ -128,6 +129,7 @@ public class BoardShim
         {
             lib_name = "BoardController.dll";
             JarHelper.unpack_from_jar ("neurosdk-x64.dll");
+            JarHelper.unpack_from_jar ("neurosdk2-x64.dll");
             JarHelper.unpack_from_jar ("Unicorn.dll");
             JarHelper.unpack_from_jar ("gForceSDKWrapper.dll");
             JarHelper.unpack_from_jar ("gforce64.dll");
@@ -142,12 +144,18 @@ public class BoardShim
             lib_name = "libBoardController.dylib";
             JarHelper.unpack_from_jar ("libGanglionLib.dylib");
             JarHelper.unpack_from_jar ("libneurosdk-shared.dylib");
+            JarHelper.unpack_from_jar ("libneurosdk2.dylib");
             JarHelper.unpack_from_jar ("libsimpleble-c.dylib");
             JarHelper.unpack_from_jar ("libMuseLib.dylib");
             JarHelper.unpack_from_jar ("libBrainBitLib.dylib");
             JarHelper.unpack_from_jar ("libBrainFlowBluetooth.dylib");
         } else if ((SystemUtils.IS_OS_LINUX) && (!is_os_android))
         {
+            if (Platform.isIntel () && Platform.is64Bit ())
+            {
+                JarHelper.unpack_from_jar ("libneurosdk2-cxxabi.so");
+                JarHelper.unpack_from_jar ("libneurosdk2.so");
+            }
             JarHelper.unpack_from_jar ("libunicorn.so");
             JarHelper.unpack_from_jar ("libGanglionLib.so");
             JarHelper.unpack_from_jar ("libsimpleble-c.so");

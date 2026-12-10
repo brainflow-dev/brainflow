@@ -185,6 +185,8 @@ set_target_properties (${BOARD_CONTROLLER_NAME}
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/compiled
 )
 
+include (${CMAKE_CURRENT_SOURCE_DIR}/third_party/neurosdk2/build.cmake)
+
 if (USE_LIBFTDI)
     find_package (LibFTDI1 NO_MODULE)
     if (LibFTDI1_FOUND)

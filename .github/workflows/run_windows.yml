@@ -84,6 +84,9 @@ jobs:
         pip install %GITHUB_WORKSPACE%\python_package\
         pip install -r %GITHUB_WORKSPACE%\python_package\examples\tests\requirements.txt
       shell: cmd
+    - name: Check bundled BrainBit 2 runtime
+      run: python %GITHUB_WORKSPACE%\python_package\examples\tests\brainbit2_package.py
+      shell: cmd
     - name: Install Rust package
       run: |
         cd %GITHUB_WORKSPACE%\rust_package\brainflow

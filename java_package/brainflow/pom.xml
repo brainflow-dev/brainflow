@@ -59,6 +59,11 @@
           <include>libDataHandler.so</include>
           <include>libDataHandler.dylib</include>
           <include>neurosdk-x64.dll</include>
+          <include>neurosdk2-x64.dll</include>
+          <include>libneurosdk2.dylib</include>
+          <include>libneurosdk2.so</include>
+          <include>libneurosdk2-cxxabi.so</include>
+          <include>neurosdk2-NOTICES.txt</include>
           <include>libneurosdk-shared.dylib</include>
           <include>libunicorn.so</include>
           <include>libunicorn_raspberry.so</include>

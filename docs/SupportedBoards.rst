@@ -477,18 +477,9 @@ the wet- and dry-electrode Flex 4. EEG is sampled at 250 Hz. The EEG and resista
 rows follow the device's channel numbers (Ch1 through Ch4). On the Flex 4, the
 electrode montage depends on where you place each lead.
 
-Install BrainBit's native NeuroSDK2 runtime for the application architecture before
-calling :code:`prepare_session`:
-
-- Windows x64 or x86: download :code:`neurosdk2-x64.dll` or :code:`neurosdk2-x32.dll`
-  from the `vendor C++ SDK <https://github.com/BrainbitLLC/neurosdk2-cpp>`_ and add
-  its directory to :code:`PATH` before launching the application.
-- macOS: use :code:`macos/libneurosdk2.dylib` from the
-  `vendor Apple SDK <https://github.com/BrainbitLLC/apple_neurosdk2>`_. For a command-line
-  application, include its directory in :code:`DYLD_LIBRARY_PATH` at launch. Allow Bluetooth
-  access for the application.
-- Linux x86-64: install the :code:`libneurosdk2.deb` for your distribution and its
-  dependencies from the `vendor Linux SDK <https://github.com/BrainbitLLC/linux_neurosdk2>`_.
+BrainFlow includes the native NeuroSDK2 runtime on Windows x86/x64, macOS Intel and
+Apple Silicon, and x86-64 Linux with glibc. Enable Bluetooth and allow the application
+to access the adapter. Linux uses the system BlueZ service.
 
 Use :code:`params.serial_number` to select a particular sensor. The discovery
 timeout defaults to 15 seconds and can be set with :code:`params.timeout`.
