@@ -49,3 +49,15 @@ TEST (EmotibitPacket, PreservesFirmwareDiscoveryMetadataAndPacketBoundaries)
     EXPECT_TRUE (emotibit::parse_data_header (data, number, length));
     EXPECT_EQ (length, 1);
 }
+
+TEST (EmotibitPacket, DiscoveryRequiresANonnegativeCountBeforeReadingMetadata)
+{
+    int number = 0;
+    int length = 0;
+    auto fields = emotibit::split_string ("0,7,0,HH,1,100,DP,1234", PAYLOAD_DELIMITER);
+    ASSERT_TRUE (emotibit::parse_header (fields, number, length));
+    EXPECT_EQ (number, 7);
+    EXPECT_EQ (length, 0);
+    fields[2] = "-1";
+    EXPECT_FALSE (emotibit::parse_header (fields, number, length));
+}
