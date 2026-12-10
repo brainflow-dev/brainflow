@@ -11,7 +11,7 @@
 #include "network_interfaces.h"
 #include "timestamp.h"
 
-#include "emotibit_defines.h"
+#include "emotibit_packet.h"
 
 using json = nlohmann::json;
 
@@ -186,8 +186,7 @@ void Emotibit::read_thread ()
     // emotibit sends multiple data points per transaction and for example accelerometer x and y
     // data are in different transactions, we have to align them and use max_datapoints_in_package
     // arrays instead single one
-    constexpr int max_datapoints_in_package =
-        1024; // experimental(random) value, in practice I saw max 9
+    using emotibit::max_datapoints_in_package;
     double *default_packages[max_datapoints_in_package];
     double *aux_packages[max_datapoints_in_package];
     double *anc_packages[max_datapoints_in_package];
@@ -224,16 +223,17 @@ void Emotibit::read_thread ()
         }
         std::string message_received = std::string (message, bytes_recv);
         std::vector<std::string> splitted_packages =
-            split_string (message_received, PACKET_DELIMITER_CSV);
+            emotibit::split_string (message_received, PACKET_DELIMITER_CSV);
         for (std::string recv_package : splitted_packages)
         {
             int package_num = 0;
             int data_len = 0;
-            std::string type_tag = "";
-            if (get_header (recv_package, &package_num, &data_len, type_tag))
+            auto fields = emotibit::split_string (recv_package, PAYLOAD_DELIMITER);
+            if (emotibit::parse_data_header (fields, package_num, data_len))
             {
                 // default package
-                std::vector<std::string> payload = get_payload (recv_package, data_len);
+                const std::string &type_tag = fields[3];
+                auto payload = fields.cbegin () + HEADER_LENGTH;
                 int channel = -1;
                 if (type_tag == ACCELEROMETER_X)
                 {
@@ -273,8 +273,7 @@ void Emotibit::read_thread ()
                 }
                 if (channel > 0)
                 {
-                    for (int i = 0; i < std::min ((int)payload.size (), max_datapoints_in_package);
-                         i++)
+                    for (int i = 0; i < data_len; i++)
                     {
                         default_packages[i]
                                         [board_descr["default"]["timestamp_channel"].get<int> ()] =
@@ -296,7 +295,7 @@ void Emotibit::read_thread ()
                 // push default preset when magnetometer z is received
                 if (type_tag == MAGNETOMETER_Z)
                 {
-                    for (int i = 0; i < std::min (data_len, max_datapoints_in_package); i++)
+                    for (int i = 0; i < data_len; i++)
                     {
                         push_package (default_packages[i], (int)BrainFlowPresets::DEFAULT_PRESET);
                     }
@@ -316,8 +315,7 @@ void Emotibit::read_thread ()
                 }
                 if (channel > 0)
                 {
-                    for (int i = 0; i < std::min ((int)payload.size (), max_datapoints_in_package);
-                         i++)
+                    for (int i = 0; i < data_len; i++)
                     {
                         aux_packages[i][board_descr["auxiliary"]["timestamp_channel"].get<int> ()] =
                             get_timestamp ();
@@ -339,7 +337,7 @@ void Emotibit::read_thread ()
                 // push aux preset when ppg green is received
                 if (type_tag == PPG_GREEN)
                 {
-                    for (int i = 0; i < std::min (data_len, max_datapoints_in_package); i++)
+                    for (int i = 0; i < data_len; i++)
                     {
                         push_package (aux_packages[i], (int)BrainFlowPresets::AUXILIARY_PRESET);
                     }
@@ -366,9 +364,9 @@ void Emotibit::read_thread ()
                         channel_index = board_descr["ancillary"]["battery_channel"];
                     }
                     // upsample lower-rate ancillary values 2x to better align with EDA samples
-                    if (payload.size () < max_datapoints_in_package / 2)
+                    if (data_len < max_datapoints_in_package / 2)
                     {
-                        for (int i = 0; i < (int)payload.size (); i++)
+                        for (int i = 0; i < data_len; i++)
                         {
                             try
                             {
@@ -386,8 +384,7 @@ void Emotibit::read_thread ()
                     // should not happen, no place in buffer for upsampling, keep as is
                     else
                     {
-                        for (int i = 0;
-                             i < std::min ((int)payload.size (), max_datapoints_in_package); i++)
+                        for (int i = 0; i < data_len; i++)
                         {
                             try
                             {
@@ -404,8 +401,7 @@ void Emotibit::read_thread ()
                 if (type_tag == EDA)
                 {
                     int eda_channel = board_descr["ancillary"]["eda_channels"][0];
-                    for (int i = 0; i < std::min ((int)payload.size (), max_datapoints_in_package);
-                         i++)
+                    for (int i = 0; i < data_len; i++)
                     {
                         anc_packages[i][board_descr["ancillary"]["timestamp_channel"].get<int> ()] =
                             get_timestamp ();
@@ -488,102 +484,6 @@ std::string Emotibit::create_header (const std::string &type_tag, uint32_t times
     return header;
 }
 
-std::vector<std::string> Emotibit::split_string (const std::string &package, char delim)
-{
-    std::vector<std::string> result;
-    size_t start;
-    size_t end = 0;
-    while ((start = package.find_first_not_of (delim, end)) != std::string::npos)
-    {
-        end = package.find (delim, start);
-        std::string cur_str = package.substr (start, end - start);
-        result.push_back (cur_str);
-    }
-    return result;
-}
-
-bool Emotibit::get_header (
-    const std::string &package_string, int *package_num, int *data_len, std::string &type_tag)
-{
-    std::string serial_number = "";
-    return get_header (package_string, package_num, data_len, type_tag, serial_number);
-}
-
-bool Emotibit::get_header (const std::string &package_string, int *package_num, int *data_len,
-    std::string &type_tag, std::string &serial_number)
-{
-    std::vector<std::string> package = split_string (package_string, PAYLOAD_DELIMITER);
-    if (package.size () >= HEADER_LENGTH)
-    {
-        try
-        {
-            if (package.at (1) != "")
-            {
-                *package_num = stoi (package.at (1));
-            }
-            else
-            {
-                return false;
-            }
-            if (package.at (2) != "")
-            {
-                *data_len = stoi (package.at (2));
-            }
-            else
-            {
-                return false;
-            }
-            if (package.at (3) != "")
-            {
-                type_tag = package.at (3);
-                if (type_tag == HELLO_HOST)
-                {
-                    if (package.size () > 9)
-                    {
-                        serial_number = package.at (9);
-                    }
-                }
-            }
-            else
-            {
-                return false;
-            }
-        }
-        catch (...)
-        {
-            return false;
-        }
-    }
-    else
-    {
-        safe_logger (
-            spdlog::level::warn, "package size: {} is smaller than expected", package.size ());
-        return false;
-    }
-
-    if (package.size () < (size_t)HEADER_LENGTH + *data_len)
-    {
-        safe_logger (spdlog::level::warn, "small package: {}", package_string.c_str ());
-        return false;
-    }
-    else
-    {
-        return true;
-    }
-}
-
-std::vector<std::string> Emotibit::get_payload (const std::string &package_string, int data_len)
-{
-    std::vector<std::string> res;
-    std::vector<std::string> package = split_string (package_string, PAYLOAD_DELIMITER);
-    if (package.size () >= (size_t)HEADER_LENGTH + (size_t)data_len)
-    {
-        res.insert (res.begin (), package.begin () + HEADER_LENGTH,
-            package.begin () + (size_t)HEADER_LENGTH + (size_t)data_len);
-    }
-    return res;
-}
-
 int Emotibit::create_adv_connection ()
 {
     int res = (int)BrainFlowExitCodes::STATUS_OK;
@@ -647,21 +547,21 @@ int Emotibit::create_adv_connection ()
                     advertise_socket->recv (recv_data, max_size, emotibit_ip, max_ip_addr_size);
                 if (bytes_recv > 0)
                 {
-                    std::vector<std::string> splitted_packages =
-                        split_string (std::string (recv_data, bytes_recv), PACKET_DELIMITER_CSV);
+                    std::vector<std::string> splitted_packages = emotibit::split_string (
+                        std::string (recv_data, bytes_recv), PACKET_DELIMITER_CSV);
                     for (std::string recv_package : splitted_packages)
                     {
                         safe_logger (spdlog::level::trace, "package is {}", recv_package.c_str ());
                         int package_num = 0;
                         int data_len = 0;
-                        std::string type_tag = "";
-                        std::string serial_number = "";
-                        if (get_header (
-                                recv_package, &package_num, &data_len, type_tag, serial_number))
+                        auto fields = emotibit::split_string (recv_package, PAYLOAD_DELIMITER);
+                        if (emotibit::parse_header (fields, package_num, data_len))
                         {
+                            const std::string &type_tag = fields[3];
                             safe_logger (spdlog::level::info, "received {} package", type_tag);
                             if (type_tag == HELLO_HOST)
                             {
+                                std::string serial_number = fields.size () > 9 ? fields[9] : "";
                                 safe_logger (
                                     spdlog::level::info, "Found emotibit: {}", serial_number);
                                 if (params.serial_number.empty () ||
