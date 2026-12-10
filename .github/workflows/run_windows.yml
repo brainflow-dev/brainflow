@@ -29,9 +29,25 @@ jobs:
         python-version: '3.11'
     - name: Set Version
       id: version
-      run: if ("tag" -eq $Env:GITHUB_REF_TYPE) { echo "::set-output name=version::$Env:GITHUB_REF_NAME" } else { echo "::set-output name=version::$Env:GITHUB_SHA" }
+      env:
+        REF_NAME: ${{ github.ref_name }}
+        REF_TYPE: ${{ github.ref_type }}
+        COMMIT_SHA: ${{ github.sha }}
+      run: |
+        if ($Env:REF_TYPE -eq "tag") {
+          if ($Env:REF_NAME -notmatch '\A[0-9]+\.[0-9]+\.[0-9]+\z') {
+            Write-Error "Release tags must use the numeric major.minor.patch format."
+            exit 1
+          }
+          $version = $Env:REF_NAME
+        } else {
+          $version = $Env:COMMIT_SHA
+        }
+        "version=$version" >> $Env:GITHUB_OUTPUT
     - name: Check Version
-      run: echo ${{ steps.version.outputs.version }}
+      env:
+        BRAINFLOW_VERSION: ${{ steps.version.outputs.version }}
+      run: Write-Output $Env:BRAINFLOW_VERSION
     - name: Set Path
       run: |
         echo %GITHUB_WORKSPACE%\tools>>%GITHUB_PATH%
