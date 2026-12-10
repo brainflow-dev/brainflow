@@ -100,6 +100,8 @@ int StreamingBoard::prepare_session ()
     }
 
     int res = (int)BrainFlowExitCodes::STATUS_OK;
+    const std::string peer_prefix = "peer_ip=";
+    const bool filter_peer = params.other_info.compare (0, peer_prefix.size (), peer_prefix) == 0;
     initialized = true;
     for (auto client : clients)
     {
@@ -109,6 +111,13 @@ int StreamingBoard::prepare_session ()
             log_socket_error (res);
             initialized = false;
             res = (int)BrainFlowExitCodes::GENERAL_ERROR;
+            break;
+        }
+        if (filter_peer && !client->set_expected_sender (params.other_info.c_str () + peer_prefix.size ()))
+        {
+            safe_logger (spdlog::level::err, "invalid streaming board peer IPv4 address");
+            initialized = false;
+            res = (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
             break;
         }
     }
@@ -214,6 +223,10 @@ void StreamingBoard::read_thread (int num)
     while (keep_alive)
     {
         int res = clients[num]->recv (transaction, bytes_per_recv);
+        if (res == 0)
+        {
+            continue;
+        }
         if (res != bytes_per_recv)
         {
             safe_logger (

@@ -3,6 +3,12 @@
 #include "multicast_client.h"
 #include "socket_client_udp.h"
 
+bool MultiCastClient::set_expected_sender (const char *address)
+{
+    filter_sender = inet_pton (AF_INET, address, &expected_sender) == 1;
+    return filter_sender;
+}
+
 ///////////////////////////////
 /////////// WINDOWS ///////////
 //////////////////////////////
@@ -15,7 +21,7 @@
 
 MultiCastClient::MultiCastClient (const char *ip_addr, int port)
 {
-    strcpy (this->ip_addr, ip_addr);
+    this->ip_addr = ip_addr;
     this->port = port;
     client_socket = INVALID_SOCKET;
     memset (&socket_addr, 0, sizeof (socket_addr));
@@ -60,7 +66,7 @@ int MultiCastClient::init ()
     }
 
     struct ip_mreq mreq;
-    if (inet_pton (AF_INET, ip_addr, &mreq.imr_multiaddr.s_addr) == 0)
+    if (inet_pton (AF_INET, ip_addr.c_str (), &mreq.imr_multiaddr.s_addr) == 0)
     {
         return (int)MultiCastReturnCodes::PTON_ERROR;
     }
@@ -91,8 +97,13 @@ int MultiCastClient::init ()
 
 int MultiCastClient::recv (void *data, int size)
 {
-    int len = sizeof (socket_addr);
-    int res = recvfrom (client_socket, (char *)data, size, 0, (sockaddr *)&socket_addr, &len);
+    struct sockaddr_in sender = {};
+    int len = sizeof (sender);
+    int res = recvfrom (client_socket, (char *)data, size, 0, (sockaddr *)&sender, &len);
+    if ((res > 0) && filter_sender && (sender.sin_addr.s_addr != expected_sender.s_addr))
+    {
+        return 0;
+    }
     if (res == SOCKET_ERROR)
     {
         return -1;
@@ -125,7 +136,7 @@ void MultiCastClient::close ()
 
 MultiCastClient::MultiCastClient (const char *ip_addr, int port)
 {
-    strcpy (this->ip_addr, ip_addr);
+    this->ip_addr = ip_addr;
     this->port = port;
     client_socket = -1;
     memset (&socket_addr, 0, sizeof (socket_addr));
@@ -161,7 +172,7 @@ int MultiCastClient::init ()
     }
 
     struct ip_mreq mreq;
-    if (inet_pton (AF_INET, ip_addr, &mreq.imr_multiaddr.s_addr) == 0)
+    if (inet_pton (AF_INET, ip_addr.c_str (), &mreq.imr_multiaddr.s_addr) == 0)
     {
         return (int)MultiCastReturnCodes::PTON_ERROR;
     }
@@ -192,8 +203,13 @@ int MultiCastClient::init ()
 
 int MultiCastClient::recv (void *data, int size)
 {
-    socklen_t len = (socklen_t)sizeof (socket_addr);
-    int res = recvfrom (client_socket, (char *)data, size, 0, (sockaddr *)&socket_addr, &len);
+    struct sockaddr_in sender = {};
+    socklen_t len = (socklen_t)sizeof (sender);
+    int res = recvfrom (client_socket, (char *)data, size, 0, (sockaddr *)&sender, &len);
+    if ((res > 0) && filter_sender && (sender.sin_addr.s_addr != expected_sender.s_addr))
+    {
+        return 0;
+    }
     return res;
 }
 

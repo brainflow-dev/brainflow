@@ -84,6 +84,15 @@ To create such board you need to specify the following board ID and fields of Br
 - *optional:* :code:`ip_address_anc`, use it if your master board has ancillary preset
 - *optional:* :code:`ip_port_anc`, use it if your master board has ancillary preset
 
+- *optional:* :code:`other_info="peer_ip=192.0.2.10"` accepts packets only from that source IPv4 address on all configured presets.
+
+.. important::
+
+   Source address filtering does not authenticate or encrypt samples. Use an isolated device
+   network or an authenticated VPN between trusted endpoints when sending samples across networks.
+   Restrict inbound traffic to the intended sender and port. The Notion OSC and BioListener TCP
+   receivers also depend on a trusted network.
+
 Initialization Example:
 
 .. code-block:: python
@@ -116,7 +125,7 @@ In methods like:
 
 You need to use master board id instead Streaming Board Id, because exact data format for streaming board is controlled by master board as well as sampling rate.
 
-If you have problems on Windows try to disable virtual box network adapter and firewall. More info can be found `here <https://serverfault.com/a/750820>`_.
+If you have problems on Windows, check which adapter receives multicast and allow the configured port on that interface. More info can be found `here <https://serverfault.com/a/750820>`_.
 
 Synthetic Board
 ~~~~~~~~~~~~~~~~

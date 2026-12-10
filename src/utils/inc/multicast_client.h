@@ -8,6 +8,7 @@
 #include <unistd.h>
 #endif
 
+#include <string>
 #include <stdlib.h>
 #include <string.h>
 
@@ -34,12 +35,15 @@ public:
     }
 
     int init ();
+    bool set_expected_sender (const char *address);
     int recv (void *data, int size);
     void close ();
 
 
 private:
-    char ip_addr[32];
+    std::string ip_addr;
+    struct in_addr expected_sender = {};
+    bool filter_sender = false;
     int port;
 #ifdef _WIN32
     SOCKET client_socket;
