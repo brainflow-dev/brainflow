@@ -18,9 +18,9 @@ jobs:
 
     steps:
     - name: Clone Repository
-      uses: actions/checkout@v2
+      uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
     - name: Setup Java
-      uses: actions/setup-java@v1
+      uses: actions/setup-java@0f62d2ad8407a414cddd4790bed06fd9ebda0f56 # v1
       with:
         java-version: 11.0.3
     - name: Install Ninja
@@ -30,7 +30,7 @@ jobs:
       env:
         DEBIAN_FRONTEND: noninteractive
     - name: Setup CMake
-      uses: lukka/get-cmake@v4.3.2
+      uses: lukka/get-cmake@7bfc9baacbbdcb5e37957ad05c3546b3e222be3c # v4.3.2
       with:
         cmakeVersion: '3.21.4'
     - name: Install NDK
