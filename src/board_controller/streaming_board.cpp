@@ -113,7 +113,8 @@ int StreamingBoard::prepare_session ()
             res = (int)BrainFlowExitCodes::GENERAL_ERROR;
             break;
         }
-        if (filter_peer && !client->set_expected_sender (params.other_info.c_str () + peer_prefix.size ()))
+        if (filter_peer &&
+            !client->set_expected_sender (params.other_info.c_str () + peer_prefix.size ()))
         {
             safe_logger (spdlog::level::err, "invalid streaming board peer IPv4 address");
             initialized = false;
