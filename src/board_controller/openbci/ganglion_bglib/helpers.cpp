@@ -80,8 +80,7 @@ namespace GanglionLib
             exit_code = (int)GanglionLib::PORT_OPEN_ERROR;
             return 1; // fails to read
         }
-        int payload_length =
-            ((hdr.type_hilen & BGAPI_PAYLOAD_LENGTH_HIGH_MASK) << 8) | hdr.lolen;
+        int payload_length = ((hdr.type_hilen & BGAPI_PAYLOAD_LENGTH_HIGH_MASK) << 8) | hdr.lolen;
         if (payload_length)
         {
             data = new unsigned char[payload_length];
