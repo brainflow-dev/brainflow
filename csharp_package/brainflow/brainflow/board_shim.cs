@@ -923,10 +923,16 @@ namespace brainflow
             int num_rows = BoardShim.get_num_rows (master_board, preset);
             double[,] result = new double[num_rows, size];
             int[] current_size = new int[1];
-            int ec = BoardControllerLibrary.get_current_board_data (num_samples, preset, result, current_size, board_id, input_json);
+            int ec = BoardControllerLibrary.get_current_board_data (size, preset, result, current_size, board_id, input_json);
             if (ec != (int)BrainFlowExitCodes.STATUS_OK)
             {
                 throw new BrainFlowError (ec);
+            }
+            if (current_size[0] < size)
+            {
+                double[,] trimmed = new double[num_rows, current_size[0]];
+                Array.Copy (result, trimmed, trimmed.Length);
+                return trimmed;
             }
             return result;
         }
