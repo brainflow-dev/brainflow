@@ -12,6 +12,8 @@
 #endif
 
 #include "playback_file_board.h"
+
+#include <cmath>
 #include "timestamp.h"
 
 #define SET_LOOPBACK_TRUE "loopback_true"
@@ -386,7 +388,7 @@ int PlaybackFileBoard::config_board (std::string config, std::string &response)
         try
         {
             double new_index = std::stod (config.substr (strlen (SET_INDEX_PREFIX)));
-            if (((int)new_index >= 0) && ((int)new_index < 100))
+            if (std::isfinite (new_index) && (new_index >= 0.0) && (new_index < 100.0))
             {
                 lock.lock ();
                 std::fill (pos_percentage.begin (), pos_percentage.end (), new_index);
