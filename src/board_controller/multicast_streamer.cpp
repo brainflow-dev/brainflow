@@ -1,5 +1,4 @@
 #include <cstdlib>
-#include <string.h>
 #include <string>
 
 #include "board.h"
@@ -12,7 +11,6 @@
 MultiCastStreamer::MultiCastStreamer (const char *ip, int port, int data_len)
     : Streamer (data_len, "streaming_board", ip, std::to_string (port))
 {
-    strcpy (this->ip, ip);
     this->port = port;
     server = NULL;
     is_streaming = false;
@@ -45,8 +43,13 @@ int MultiCastStreamer::init_streamer ()
         Board::board_logger->error ("multicast streamer is running");
         return (int)BrainFlowExitCodes::GENERAL_ERROR;
     }
+    if (streamer_dest.size () >= INET_ADDRSTRLEN)
+    {
+        Board::board_logger->error ("multicast streamer address is too long");
+        return (int)BrainFlowExitCodes::GENERAL_ERROR;
+    }
 
-    server = new MultiCastServer (ip, port);
+    server = new MultiCastServer (streamer_dest.c_str (), port);
     int res = server->init ();
     if (res != (int)MultiCastReturnCodes::STATUS_OK)
     {
