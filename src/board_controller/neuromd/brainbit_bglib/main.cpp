@@ -68,7 +68,11 @@ namespace BrainBitBLEDLib
             std::tuple<int, struct BrainFlowInputParams, json> *info =
                 (std::tuple<int, struct BrainFlowInputParams, json> *)param;
             BrainFlowInputParams params = std::get<1> (*info);
-            strcpy (uart_port, params.serial_port.c_str ());
+            if (params.serial_port.size () >= sizeof (uart_port))
+            {
+                return (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
+            }
+            memcpy (uart_port, params.serial_port.c_str (), params.serial_port.size () + 1);
             timeout = params.timeout;
             bglib_output = output;
             exit_code = (int)BrainFlowExitCodes::SYNC_TIMEOUT_ERROR;
