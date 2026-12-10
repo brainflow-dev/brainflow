@@ -6,6 +6,7 @@
 #include "openbci_sampling_tracker.h"
 #include "openbci_wifi_shield_board.h"
 #include "socket_client_udp.h"
+#include "ssdp_response.h"
 
 #define HTTP_IMPLEMENTATION
 #include "http.h"
@@ -325,12 +326,12 @@ std::string OpenBCIWifiShieldBoard::find_wifi_shield ()
         res = (int)udp_client.send (msearch.c_str (), (int)msearch.size ());
         if (res == msearch.size ())
         {
-            unsigned char b[250];
-            res = udp_client.recv (b, 250);
-            if (res == 250)
+            char buffer[250];
+            res = udp_client.recv (buffer, sizeof (buffer));
+            if (res == sizeof (buffer))
             {
-                std::string response ((const char *)b);
-                safe_logger (spdlog::level::trace, "Recived package {}", b);
+                const std::string response = ssdp_response_text (buffer, res);
+                safe_logger (spdlog::level::trace, "Received packet {}", response);
                 std::regex rgx ("LOCATION: http://([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+)");
                 std::smatch matches;
                 if (std::regex_search (response, matches, rgx) == true)
