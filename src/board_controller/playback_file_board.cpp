@@ -425,17 +425,17 @@ int PlaybackFileBoard::get_file_offsets (std::string filename, std::vector<long 
         return (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
     }
 
-    char buf[MAX_LINE_LENGTH];
+    char buf[MAX_LINE_LENGTH] = {0};
     long int bytes_read = 0;
     while (true)
     {
         offsets.push_back (bytes_read);
         char *res = fgets (buf, sizeof (buf), fp);
-        bytes_read += (long int)strlen (buf);
         if (res == NULL)
         {
             break;
         }
+        bytes_read += (long int)strlen (buf);
     }
 
     fclose (fp);
