@@ -71,8 +71,8 @@ TEST (BoardDataTest, GetCurrentBoardData_MaximumRequest_CopiesOnlyAvailableSampl
 
     std::vector<double> output (num_rows);
     int returned_samples = -1;
-    EXPECT_EQ (board.get_current_board_data (
-                   INT_MAX, (int)BrainFlowPresets::DEFAULT_PRESET, output.data (), &returned_samples),
+    EXPECT_EQ (board.get_current_board_data (INT_MAX, (int)BrainFlowPresets::DEFAULT_PRESET,
+                   output.data (), &returned_samples),
         (int)BrainFlowExitCodes::STATUS_OK);
     EXPECT_EQ (returned_samples, 1);
     EXPECT_EQ (output, sample);
