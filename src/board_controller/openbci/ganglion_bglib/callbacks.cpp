@@ -203,8 +203,15 @@ void ble_evt_attclient_find_information_found (
 
 void ble_evt_attclient_attribute_value (const struct ble_msg_attclient_attribute_value_evt_t *msg)
 {
+    if ((msg->connection != GanglionLib::connection) ||
+        (msg->atthandle != GanglionLib::ganglion_handle_recv) ||
+        (msg->type != attclient_attribute_value_type_notify) || (msg->value.len != 20))
+    {
+        return;
+    }
+
     unsigned char values[20] = {0};
-    memcpy (values, msg->value.data, msg->value.len * sizeof (unsigned char));
+    memcpy (values, msg->value.data, sizeof (values));
     double timestamp = get_timestamp ();
     struct GanglionLib::GanglionData data (values, timestamp);
     GanglionLib::lock.lock ();
