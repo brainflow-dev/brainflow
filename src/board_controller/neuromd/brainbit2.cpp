@@ -231,8 +231,8 @@ int BrainBit2::prepare_session ()
     }
     if (!sdk_name () || !load_sdk ())
     {
-        safe_logger (
-            spdlog::level::err, "Cannot load the bundled BrainBit NeuroSDK2 runtime on this platform.");
+        safe_logger (spdlog::level::err,
+            "Cannot load the bundled BrainBit NeuroSDK2 runtime on this platform.");
         return (int)BrainFlowExitCodes::UNSUPPORTED_BOARD_ERROR;
     }
 
