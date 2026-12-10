@@ -674,6 +674,15 @@ int Ganglion::call_init ()
     {
         return (int)BrainFlowExitCodes::BOARD_NOT_READY_ERROR;
     }
+
+    struct GanglionLib::GanglionInputData input_data;
+    input_data.timeout = params.timeout;
+    if (params.serial_port.size () >= sizeof (input_data.uart_port))
+    {
+        safe_logger (spdlog::level::err, "dongle port name is too long");
+        return (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
+    }
+    memcpy (input_data.uart_port, params.serial_port.c_str (), params.serial_port.size () + 1);
     int (*func) (void *) = (int (*) (void *))dll_loader->get_address ("initialize");
     if (func == NULL)
     {
@@ -681,7 +690,6 @@ int Ganglion::call_init ()
         return (int)BrainFlowExitCodes::GENERAL_ERROR;
     }
 
-    struct GanglionLib::GanglionInputData input_data (params.timeout, params.serial_port.c_str ());
     int res = func ((void *)&input_data);
     if (res != (int)GanglionLib::CustomExitCodes::STATUS_OK)
     {

@@ -19,7 +19,7 @@
 namespace GanglionLib
 {
     volatile int exit_code = (int)GanglionLib::SYNC_ERROR;
-    char uart_port[1024];
+    char uart_port[UART_PORT_SIZE];
     int timeout = 15;
     std::deque<struct GanglionLib::GanglionData> data_queue;
     SpinLock lock;
@@ -55,7 +55,14 @@ namespace GanglionLib
                 return (int)CustomExitCodes::PORT_OPEN_ERROR;
             }
             struct GanglionInputData *input = (struct GanglionInputData *)param;
-            strcpy (uart_port, input->uart_port);
+            const char *port_end =
+                (const char *)memchr (input->uart_port, '\0', sizeof (uart_port));
+            if (port_end == NULL)
+            {
+                return (int)CustomExitCodes::PORT_OPEN_ERROR;
+            }
+            size_t port_size = port_end - input->uart_port;
+            memcpy (uart_port, input->uart_port, port_size + 1);
             timeout = input->timeout;
             bglib_output = output;
             exit_code = (int)CustomExitCodes::SYNC_ERROR;
