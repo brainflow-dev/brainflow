@@ -1,10 +1,10 @@
-FROM ubuntu:20.04
+FROM ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214
 
 # Prerequisites
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get -qq update && apt-get install -y wget
 RUN wget https://packages.microsoft.com/config/ubuntu/20.04/packages-microsoft-prod.deb -O packages-microsoft-prod.deb 
-RUN dpkg -i packages-microsoft-prod.deb
+RUN echo "3edd2ff1b9e18ca3bc93f46893b755400d1f22f4fb4c077c9d5882cd60d837b8  packages-microsoft-prod.deb" | sha256sum --check - && dpkg -i packages-microsoft-prod.deb
 RUN apt-get -qq update && \
 apt-get install -yqq dirmngr gnupg apt-transport-https ca-certificates software-properties-common && \
 apt-key adv --keyserver keyserver.ubuntu.com --recv-keys E298A3A825C0D65DFD57CBB651716619E084DAB9 && \
@@ -17,22 +17,19 @@ RUN apt-get install -yqq python3 python3-pip python3-venv openjdk-13-jdk maven g
 RUN mkdir -p /root/local/bin
 WORKDIR /root/local/bin
 # install latest cmake
-RUN mkdir -p /opt/cmake && wget https://github.com/Kitware/CMake/releases/download/v3.24.3/cmake-3.24.3-linux-x86_64.sh && sh cmake-3.24.3-linux-x86_64.sh --prefix=/opt/cmake --skip-license
+RUN mkdir -p /opt/cmake && wget https://github.com/Kitware/CMake/releases/download/v3.24.3/cmake-3.24.3-linux-x86_64.sh && echo "06ff29c5b6f461a30b289b6004e755b197b3257d5ea46095bf9399035376f40d  cmake-3.24.3-linux-x86_64.sh" | sha256sum --check - && sh cmake-3.24.3-linux-x86_64.sh --prefix=/opt/cmake --skip-license
 ENV PATH=/opt/cmake/bin/:$PATH
 RUN wget "https://julialang-s3.julialang.org/bin/linux/x64/1.5/julia-1.5.3-linux-x86_64.tar.gz"
 RUN mkdir -p julia
-RUN tar xf julia-1.5.3-linux-x86_64.tar.gz -C ./julia
+RUN echo "f190c938dd6fed97021953240523c9db448ec0a6760b574afd4e9924ab5615f1  julia-1.5.3-linux-x86_64.tar.gz" | sha256sum --check - && tar xf julia-1.5.3-linux-x86_64.tar.gz -C ./julia
 ENV PATH=$PATH:/root/local/bin/julia/julia-1.5.3/bin
 
 # Install useful python packages not required by BrainFlow
 RUN python3 -m pip install scipy pandas matplotlib mne jupyterlab notebook opencv-python pyriemann
 
-WORKDIR /root
-ARG checkout_id="none"
-# Compile
-RUN git clone "https://github.com/brainflow-dev/brainflow.git"
+# Use the repository root as the Docker build context.
 WORKDIR /root/brainflow
-RUN if [ "${checkout_id}" != "none" ]; then git checkout "${checkout_id}"; fi
+COPY . .
 RUN python3 ./tools/build.py --use-openmp --bluetooth --ble
 ENV LD_LIBRARY_PATH=/root/brainflow/installed_linux/lib/
 
@@ -65,7 +62,7 @@ RUN Rscript --vanilla \
 RUN R CMD build .
 
 # Node JS Binding
-WORKDIR /root/brainflow/nodejs_binding/brainflow
+WORKDIR /root/brainflow/nodejs_package
 RUN npm install -g ts-node
 RUN npm install
 
