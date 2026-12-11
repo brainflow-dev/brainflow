@@ -65,6 +65,15 @@ jobs:
       uses: actions/setup-java@v1
       with:
         java-version: 11.0.3
+    - name: Configure Maven Central cache for CI
+      run: |
+        mkdir -p "$HOME/.m2"
+        cp .github/maven-ci-settings.xml "$HOME/.m2/settings.xml"
+    - name: Cache Maven dependencies
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.m2/repository
+        key: ${{ runner.os }}-maven-${{ hashFiles('java_package/**/pom.xml') }}
     # build SimpleCBLE outside from brainflow because of different deployment targets
     - name: Compile SimpleCBLE MacOS
       if: runner.os == 'macOS'
