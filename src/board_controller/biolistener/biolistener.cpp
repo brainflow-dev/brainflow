@@ -260,6 +260,11 @@ void BioListener<BIOLISTENER_DATA_CHANNELS_COUNT>::read_thread ()
             control_socket->recv (message, sizeof (data_packet<BIOLISTENER_DATA_CHANNELS_COUNT>));
         if (bytes_recv < 1)
         {
+            if (!control_socket->client_connected)
+            {
+                safe_logger (spdlog::level::warn, "TCP client disconnected");
+                break;
+            }
             safe_logger (spdlog::level::trace, "no data received");
             continue;
         }
