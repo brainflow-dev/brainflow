@@ -38,6 +38,9 @@ Supported platforms:
 - MacOS
 - Devices like Raspberry Pi
 
+Recorded markers stay on their original samples. If you insert a marker during playback,
+it is written to the next sample in the same preset without a recorded marker, if there is one.
+
 By default it generates new timestamps and stops at the end of the file. You can override such behavior using commands:
 
 .. code-block:: python
