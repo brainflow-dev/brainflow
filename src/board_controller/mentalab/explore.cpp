@@ -9,12 +9,12 @@
 
 namespace
 {
-constexpr uint16_t explore_timestamp_size = sizeof (uint32_t);
-constexpr uint16_t explore_footer_size = 4;
-constexpr int orientation_channels_per_sensor = 3;
-constexpr int orientation_datapoints = 3 * orientation_channels_per_sensor;
-constexpr uint16_t orientation_payload_size =
-    orientation_datapoints * sizeof (int16_t) + explore_footer_size;
+    constexpr uint16_t explore_timestamp_size = sizeof (uint32_t);
+    constexpr uint16_t explore_footer_size = 4;
+    constexpr int orientation_channels_per_sensor = 3;
+    constexpr int orientation_datapoints = 3 * orientation_channels_per_sensor;
+    constexpr uint16_t orientation_payload_size =
+        orientation_datapoints * sizeof (int16_t) + explore_footer_size;
 }
 
 Explore::Explore (int board_id, struct BrainFlowInputParams params) : BTLibBoard (board_id, params)
@@ -295,8 +295,7 @@ void Explore::read_thread ()
 
         if (header.payload_size < explore_timestamp_size)
         {
-            safe_logger (
-                spdlog::level::err, "Invalid payload size: {}", header.payload_size);
+            safe_logger (spdlog::level::err, "Invalid payload size: {}", header.payload_size);
             continue;
         }
         // The timestamp was moved from the payload to ExploreHeader.
@@ -387,7 +386,8 @@ void Explore::parse_orientation_data (
     int num_aux_rows = board_descr["auxiliary"]["num_rows"];
     int timestamp_channel = board_descr["auxiliary"]["timestamp_channel"];
     int package_num_channel = board_descr["auxiliary"]["package_num_channel"];
-    auto channels_are_valid = [num_aux_rows] (const std::vector<int> &channels) {
+    auto channels_are_valid = [num_aux_rows] (const std::vector<int> &channels)
+    {
         if (channels.size () != orientation_channels_per_sensor)
         {
             return false;
