@@ -154,7 +154,7 @@ int Board::prepare_for_acquisition (int buffer_size, const char *streamer_params
     return res;
 }
 
-void Board::push_package (double *package, int preset)
+void Board::push_package (double *package, int preset, bool preserve_marker)
 {
     std::string preset_str = preset_to_string (preset);
     if ((board_descr.find (preset_str) == board_descr.end ()) || (dbs.find (preset) == dbs.end ()))
@@ -168,15 +168,19 @@ void Board::push_package (double *package, int preset)
     try
     {
         int marker_channel = board_preset["marker_channel"];
-        if (marker_queues[preset].empty ())
+        // A recorded marker owns its sample; leave queued markers for an empty slot.
+        if (!preserve_marker || (package[marker_channel] == 0.0))
         {
-            package[marker_channel] = 0.0;
-        }
-        else
-        {
-            double marker = marker_queues[preset].at (0);
-            package[marker_channel] = marker;
-            marker_queues[preset].pop_front ();
+            if (marker_queues[preset].empty ())
+            {
+                package[marker_channel] = 0.0;
+            }
+            else
+            {
+                double marker = marker_queues[preset].at (0);
+                package[marker_channel] = marker;
+                marker_queues[preset].pop_front ();
+            }
         }
     }
     catch (...)

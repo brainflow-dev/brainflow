@@ -325,6 +325,8 @@ jobs:
       run: sudo -H python3 $GITHUB_WORKSPACE/python_package/examples/tests/multiple_streamers.py
     - name: Playback Python
       run: sudo -H python3 $GITHUB_WORKSPACE/python_package/examples/tests/playback_test.py  
+    - name: Playback Python Recorded Markers
+      run: sudo -H python3 "$GITHUB_WORKSPACE/python_package/examples/tests/playback_markers.py"
     - name: Synthetic Cpp
       run: $GITHUB_WORKSPACE/cpp_package/examples/get_data/build/brainflow_get_data --board-id -1
       env:
