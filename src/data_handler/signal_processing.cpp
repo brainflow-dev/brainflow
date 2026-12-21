@@ -516,9 +516,19 @@ try
     {
         if (operation == 0)
         {
-            if (i >= period)
-                add_sum (-original[i - period] / scale);
-            add_sum (original[i] / scale);
+            if (i >= period && (i % period) == 0)
+            {
+                sum = 0.0;
+                correction = 0.0;
+                for (int j = i - period + 1; j <= i; j++)
+                    add_sum (original[j] / scale);
+            }
+            else
+            {
+                if (i >= period)
+                    add_sum (-original[i - period] / scale);
+                add_sum (original[i] / scale);
+            }
             data[i] = std::max (-1.0, std::min (1.0, sum / std::min (period, i + 1))) * scale;
         }
         else
