@@ -525,8 +525,8 @@ try
             }
             // A window can go silent between two periodic resyncs.
             else if (i >= period && original[i] == 0.0 && original[i - period] != 0.0 &&
-                     std::all_of (original.begin () + (i - period + 1), original.begin () + i,
-                         [] (double value) { return value == 0.0; }))
+                std::all_of (original.begin () + (i - period + 1), original.begin () + i,
+                    [] (double value) { return value == 0.0; }))
             {
                 sum = 0.0;
                 correction = 0.0;

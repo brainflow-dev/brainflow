@@ -164,6 +164,20 @@ class SignalProcessingRegression(unittest.TestCase):
                     DataFilter.perform_rolling_filter(actual, period, operation)
                     np.testing.assert_allclose(actual, expected, atol=1e-14, rtol=0)
 
+    def test_rolling_mean_returns_exact_zero_after_burst_leaves_window(self):
+        data = np.array([1., 1., 6., 0., 0., 0., 0.])
+        DataFilter.perform_rolling_filter(data, 3, 0)
+        self.assertEqual(data[5], 0.0)
+        self.assertEqual(data[6], 0.0)
+
+        for period in (3, 7, 16):
+            for burst_len in (1, period - 1, period, period + 2):
+                with self.subTest(period=period, burst_len=burst_len):
+                    signal_data = np.zeros(burst_len + 2 * period + 5, dtype=np.float64)
+                    signal_data[:burst_len] = np.linspace(1.0, 1e6, burst_len)
+                    DataFilter.perform_rolling_filter(signal_data, period, 0)
+                    np.testing.assert_array_equal(signal_data[burst_len + period - 1:], 0.0)
+
     def test_huge_constant_zero_phase_filter_does_not_overflow_padding(self):
         data = np.full(128, 1e308)
         DataFilter.perform_lowpass(data, 256, 20.0, 4, 3, 0.0)
