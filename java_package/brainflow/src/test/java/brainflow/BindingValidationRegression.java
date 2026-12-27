@@ -65,9 +65,22 @@ public class BindingValidationRegression
         rejects (() -> DataFilter.get_signal_quality (data, new int[] {0, 0}, rate));
     }
 
+    private static void check_railed_percentage_length () throws Exception
+    {
+        double[] signal = {0.0, 1.0};
+        rejects (() -> DataFilter.get_railed_percentage (signal, signal.length + 1, 24));
+        DataFilter.get_railed_percentage (signal, 1, 24);
+        double percentage = DataFilter.get_railed_percentage (signal, signal.length, 24);
+        if (!Double.isFinite (percentage) || percentage < 0.0 || percentage > 100.0)
+        {
+            throw new AssertionError ("Matching-length railed percentage was invalid");
+        }
+    }
+
     public static void main (String[] args) throws Exception
     {
         check_signal_quality ();
+        check_railed_percentage_length ();
         rejects (() -> DataFilter.calc_stddev (new double[2], -1, 2));
         rejects (() -> DataFilter.calc_stddev (new double[2], 0, 3));
         rejects (() -> DataFilter.get_band_power (Pair.of (new double[2], new double[1]), 0, 1));

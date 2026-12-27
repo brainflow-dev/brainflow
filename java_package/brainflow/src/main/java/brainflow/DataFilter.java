@@ -346,6 +346,11 @@ public class DataFilter
      */
     public static double get_railed_percentage (double[] data, int len, int gain) throws BrainFlowError
     {
+        if (data == null || len < 0 || len > data.length)
+        {
+            throw new BrainFlowError ("Railed percentage length is outside the data array",
+                    BrainFlowExitCode.INVALID_ARGUMENTS_ERROR.get_code ());
+        }
         double[] output = new double[1];
         int ec = instance.get_railed_percentage (data, len, gain, output);
         if (ec != BrainFlowExitCode.STATUS_OK.get_code ())
