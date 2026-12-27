@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <condition_variable>
 #include <mutex>
 #include <thread>
@@ -19,7 +20,7 @@ private:
     std::vector<double> pos_percentage;
     std::vector<std::thread> streaming_threads;
     bool initialized;
-    std::vector<std::vector<long int>> file_offsets;
+    std::array<std::vector<long int>, 3> file_offsets;
 
     int validate_file_access (const std::string &filename);
     void read_thread (int preset, std::string filename);
