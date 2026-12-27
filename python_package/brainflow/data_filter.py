@@ -1209,7 +1209,7 @@ class DataFilter(object):
         if period <= 0:
             raise BrainFlowError('Invalid value for period', BrainFlowExitCodes.INVALID_ARGUMENTS_ERROR.value)
 
-        downsampled_data = numpy.zeros(int(data.shape[0] / period)).astype(numpy.float64)
+        downsampled_data = numpy.zeros(int(data.shape[0] / period), dtype=numpy.float64)
         res = DataHandlerDLL.get_instance().perform_downsampling(data, data.shape[0], period, operation,
                                                                  downsampled_data)
         if res != BrainFlowExitCodes.STATUS_OK.value:
@@ -1238,7 +1238,7 @@ class DataFilter(object):
         if (not isinstance(decomposition_level, (int, numpy.integer)) or not 1 <= decomposition_level <= 100 or
                 data.size == 0 or data.size + 2 * decomposition_level * 41 > 2147483647):
             raise BrainFlowError('invalid wavelet dimensions', BrainFlowExitCodes.INVALID_ARGUMENTS_ERROR.value)
-        wavelet_coeffs = numpy.zeros(data.shape[0] + 2 * decomposition_level * (40 + 1)).astype(numpy.float64)
+        wavelet_coeffs = numpy.zeros(data.shape[0] + 2 * decomposition_level * (40 + 1), dtype=numpy.float64)
         lengths = numpy.zeros(decomposition_level + 1).astype(numpy.int32)
         res = DataHandlerDLL.get_instance().perform_wavelet_transform(data, data.shape[0], wavelet,
                                                                       decomposition_level, extension_type,
@@ -1463,8 +1463,8 @@ class DataFilter(object):
 
         check_memory_layout_row_major(data, 1)
 
-        ampls = numpy.zeros(int(data.shape[0] / 2 + 1)).astype(numpy.float64)
-        freqs = numpy.zeros(int(data.shape[0] / 2 + 1)).astype(numpy.float64)
+        ampls = numpy.zeros(int(data.shape[0] / 2 + 1), dtype=numpy.float64)
+        freqs = numpy.zeros(int(data.shape[0] / 2 + 1), dtype=numpy.float64)
         res = DataHandlerDLL.get_instance().get_psd(data, data.shape[0], sampling_rate, window, ampls, freqs)
         if res != BrainFlowExitCodes.STATUS_OK.value:
             raise BrainFlowError('unable to calc psd', res)
@@ -1491,8 +1491,8 @@ class DataFilter(object):
 
         check_memory_layout_row_major(data, 1)
 
-        ampls = numpy.zeros(int(nfft / 2 + 1)).astype(numpy.float64)
-        freqs = numpy.zeros(int(nfft / 2 + 1)).astype(numpy.float64)
+        ampls = numpy.zeros(int(nfft / 2 + 1), dtype=numpy.float64)
+        freqs = numpy.zeros(int(nfft / 2 + 1), dtype=numpy.float64)
         res = DataHandlerDLL.get_instance().get_psd_welch(data, data.shape[0], nfft, overlap, sampling_rate, window,
                                                           ampls, freqs)
         if res != BrainFlowExitCodes.STATUS_OK.value:
@@ -1783,10 +1783,10 @@ class DataFilter(object):
             raise BrainFlowError('invalid ICA dimensions or options', BrainFlowExitCodes.INVALID_ARGUMENTS_ERROR.value)
         data_1d = numpy.ascontiguousarray(data[channels_to_use], dtype=numpy.float64).ravel()
 
-        w = numpy.zeros(num_components * num_components).astype(numpy.float64)
-        k = numpy.zeros(len(channels_to_use) * num_components).astype(numpy.float64)
-        a = numpy.zeros(num_components * len(channels_to_use)).astype(numpy.float64)
-        s = numpy.zeros(data.shape[1] * num_components).astype(numpy.float64)
+        w = numpy.zeros(num_components * num_components, dtype=numpy.float64)
+        k = numpy.zeros(len(channels_to_use) * num_components, dtype=numpy.float64)
+        a = numpy.zeros(num_components * len(channels_to_use), dtype=numpy.float64)
+        s = numpy.zeros(data.shape[1] * num_components, dtype=numpy.float64)
 
         res = DataHandlerDLL.get_instance().perform_ica_with_options(
             data_1d, len(channels_to_use), data.shape[1], num_components, w, k, a, s,
@@ -1989,7 +1989,7 @@ class DataFilter(object):
         if res != BrainFlowExitCodes.STATUS_OK.value:
             raise BrainFlowError('unable to determine number of elements in file', res)
 
-        data_arr = numpy.zeros(num_elements[0]).astype(numpy.float64)
+        data_arr = numpy.zeros(num_elements[0], dtype=numpy.float64)
         num_rows = numpy.zeros(1).astype(numpy.int32)
         num_cols = numpy.zeros(1).astype(numpy.int32)
 
