@@ -83,6 +83,20 @@ class DecompositionRegression(unittest.TestCase):
                                 coefficients, lengths, count, wavelet, level, extension)
                             np.testing.assert_allclose(restored, data, atol=1e-9, rtol=1e-9)
 
+    def test_legacy_inverse_matches_checked_and_original(self):
+        data = np.random.default_rng(745).normal(size=257)
+        for extension in (0, 1):
+            with self.subTest(extension=extension):
+                coefficients, lengths = self.transform(data, 3, 2, extension)
+                checked = self.reconstruct(
+                    coefficients, lengths, data.size, 3, 2, extension)
+                legacy = np.full_like(data, np.nan)
+                self.assertEqual(self.legacy_inverse(
+                    doubles(coefficients), data.size, 3, 2, extension,
+                    integers(lengths), doubles(legacy)), 0)
+                np.testing.assert_allclose(legacy, checked, atol=1e-9, rtol=1e-9)
+                np.testing.assert_allclose(legacy, data, atol=1e-9, rtol=1e-9)
+
     def test_inverse_rejects_inconsistent_metadata_before_access(self):
         data = np.linspace(-1.0, 1.0, 64)
         coefficients, lengths = self.transform(data)
