@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <string.h>
+#include <vector>
 
 #include "notion_osc.h"
 
@@ -143,13 +144,16 @@ void NotionOSC::read_thread ()
     while (keep_alive)
     {
         res = socket->recv (b, max_package_size);
-        if (res == -1)
+        if (res <= 0)
         {
+            if (res == -1)
+            {
 #ifdef _WIN32
-            safe_logger (spdlog::level::err, "WSAGetLastError is {}", WSAGetLastError ());
+                safe_logger (spdlog::level::err, "WSAGetLastError is {}", WSAGetLastError ());
 #else
-            safe_logger (spdlog::level::err, "errno {} message {}", errno, strerror (errno));
+                safe_logger (spdlog::level::err, "errno {} message {}", errno, strerror (errno));
 #endif
+            }
             continue;
         }
         else
@@ -211,31 +215,46 @@ void NotionOSC::handle_packet (double *package, const OSCPP::Server::Packet &pac
             // parse data
             try
             {
+                const json &default_descr = board_descr.at ("default");
+                const std::vector<int> eeg_channels =
+                    default_descr.at ("eeg_channels").get<std::vector<int>> ();
+                const int num_rows = default_descr.at ("num_rows").get<int> ();
+                const int timestamp_channel = default_descr.at ("timestamp_channel").get<int> ();
+                const int package_num_channel =
+                    default_descr.at ("package_num_channel").get<int> ();
+                const int other_channel = default_descr.at ("other_channels").at (0).get<int> ();
+
                 OSCPP::Server::ArgStream eeg_data (args.array ());
-                int counter = 0;
+                std::vector<double> eeg_values;
+                eeg_values.reserve (eeg_channels.size ());
                 while (!eeg_data.atEnd ())
                 {
-                    package[board_descr["default"]["eeg_channels"][counter].get<int> ()] =
-                        (double)eeg_data.float32 ();
-                    counter++;
+                    if (eeg_values.size () >= eeg_channels.size ())
+                    {
+                        safe_logger (spdlog::level::trace,
+                            "wrong format for eeg data, must be {} values, found more",
+                            eeg_channels.size ());
+                        return;
+                    }
+                    eeg_values.push_back ((double)eeg_data.float32 ());
                 }
-                if (counter != 8)
+                if (eeg_values.size () != eeg_channels.size ())
                 {
                     safe_logger (spdlog::level::trace,
-                        "wrong format for eeg data, must be 8 values, found {}", counter);
+                        "wrong format for eeg data, must be {} values, found {}",
+                        eeg_channels.size (), eeg_values.size ());
+                    return;
                 }
                 std::string timestamp_str = args.string ();
-                package[board_descr["default"]["timestamp_channel"].get<int> ()] =
-                    std::stod (timestamp_str);
-                package[board_descr["default"]["package_num_channel"].get<int> ()] =
-                    (double)args.int32 ();
+                double timestamp = std::stod (timestamp_str);
+                double package_num = (double)args.int32 ();
                 std::string marker = std::string (args.string ());
+                double marker_value = 0.0;
                 if (!marker.empty ())
                 {
                     try
                     {
-                        package[board_descr["default"]["other_channels"][0].get<int> ()] =
-                            std::stod (marker);
+                        marker_value = std::stod (marker);
                     }
                     catch (...)
                     {
@@ -243,6 +262,17 @@ void NotionOSC::handle_packet (double *package, const OSCPP::Server::Packet &pac
                             spdlog::level::err, "For BrainFlow marker should be numeric value.");
                     }
                 }
+                for (int i = 0; i < num_rows; i++)
+                {
+                    package[i] = 0.0;
+                }
+                for (size_t i = 0; i < eeg_channels.size (); i++)
+                {
+                    package[eeg_channels[i]] = eeg_values[i];
+                }
+                package[timestamp_channel] = timestamp;
+                package[package_num_channel] = package_num;
+                package[other_channel] = marker_value;
                 push_package (package);
             }
             catch (std::exception &e)

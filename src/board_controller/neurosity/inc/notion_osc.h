@@ -27,6 +27,7 @@ private:
     volatile int state;
     void read_thread ();
 
+protected:
     void handle_packet (double *package, const OSCPP::Server::Packet &packet);
 
 public:
