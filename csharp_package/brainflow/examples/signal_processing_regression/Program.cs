@@ -31,6 +31,29 @@ class Program
         Console.WriteLine("ML capacity snapshot validation passed.");
     }
 
+    static void CheckSpectralRanges()
+    {
+        var signal = Enumerable.Range(0, 256).Select(i => Math.Sin(0.3 * i)).ToArray();
+        var original = (double[])signal.Clone();
+        foreach (int start in new[] {0, 17})
+        {
+            int end = start == 0 ? signal.Length : start + 128;
+            var slice = new double[1, end - start];
+            for (int i = start; i < end; i++)
+                slice[0, i - start] = original[i];
+            var fft = DataFilter.perform_fft(signal, start, end, 1);
+            var psd = DataFilter.get_psd(signal, start, end, 256, 1);
+            var expected = DataFilter.get_psd(slice, 0, 0, slice.Length, 256, 1);
+            if (!fft.SequenceEqual(DataFilter.perform_fft(slice, 0, 0, slice.Length, 1)) ||
+                !psd.Item1.SequenceEqual(expected.Item1) || !psd.Item2.SequenceEqual(expected.Item2))
+                throw new Exception("Spectral results differ from the selected samples");
+        }
+        if (!signal.SequenceEqual(original))
+            throw new Exception("Spectral analysis modified the input");
+        Reject(() => DataFilter.perform_fft(signal, -1, 127, 1));
+        Reject(() => DataFilter.get_psd(signal, 1, 257, 256, 1));
+    }
+
     static void CheckChannelPacking()
     {
         var data = new double[4, 1024];
@@ -96,6 +119,7 @@ class Program
 
     static void Main(string[] args)
     {
+        CheckSpectralRanges();
         CheckChannelPacking();
         CheckSignalQuality();
         var batch = new double[8, 2048];
