@@ -893,15 +893,7 @@ namespace brainflow
                     throw new BrainFlowError ((int)BrainFlowExitCodes.INVALID_ARGUMENTS_ERROR);
                 }
             }
-            int cols = data.GetLength (1);
-            double[] input = new double[channels.Length * cols];
-            double[] row = new double[cols];
-            for (int i = 0; i < channels.Length; i++)
-            {
-                data.GetRow (channels[i], row);
-                Array.Copy (row, 0, input, i * cols, cols);
-            }
-            return input;
+            return pack_channels (data, channels);
         }
 
         /// <summary>Inspect unique raw channels and return per-channel flags and measurements.</summary>

@@ -114,7 +114,13 @@ class Program
         if (invalid.valid || invalid.reason != "insufficient_channels" ||
             invalid.avg_band_powers != null || invalid.stddev_band_powers != null)
             throw new Exception("Rejected window returned usable powers");
+        var subset = DataFilter.get_signal_quality(data, new[] {1, 0}, rate, options);
+        if (subset.quality[0].channel != 1 || subset.quality[0].flags != report.flags ||
+            subset.quality[1].channel != 0 || subset.quality[1].flags != 0)
+            throw new Exception("Signal quality did not preserve channel order");
         Reject(() => DataFilter.get_signal_quality(data, new[] {0, 0}, rate));
+        Reject(() => DataFilter.get_signal_quality(data, new[] {-1}, rate));
+        Reject(() => DataFilter.get_signal_quality(data, new[] {3}, rate));
     }
 
     static void Main(string[] args)
