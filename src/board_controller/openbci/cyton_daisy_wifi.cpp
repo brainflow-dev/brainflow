@@ -73,6 +73,11 @@ void CytonDaisyWifi::read_thread ()
         res = server_socket->recv (b, OpenBCIWifiShieldBoard::package_size);
         if (res != OpenBCIWifiShieldBoard::package_size)
         {
+            if (!server_socket->client_connected)
+            {
+                safe_logger (spdlog::level::warn, "TCP client disconnected");
+                break;
+            }
             if (res < 0)
             {
 #ifdef _WIN32

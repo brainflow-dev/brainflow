@@ -45,6 +45,8 @@ public:
                                     // another thread
 
 private:
+    void close_client ();
+
     char local_ip[80];
     int local_port;
     struct sockaddr_in server_addr;
