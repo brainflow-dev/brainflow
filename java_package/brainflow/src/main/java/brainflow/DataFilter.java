@@ -837,14 +837,15 @@ public class DataFilter
             throw new BrainFlowError ("invalid position arguments",
                     BrainFlowExitCode.INVALID_ARGUMENTS_ERROR.get_code ());
         }
-        // I didnt find a way to pass an offset using pointers, copy array
-        double[] data_to_process = Arrays.copyOfRange (data, start_pos, end_pos);
-        int len = data_to_process.length;
+              int len = end_pos - start_pos;
         if (len % 2 == 1)
         {
             throw new BrainFlowError ("end_pos - start_pos must be even",
                     BrainFlowExitCode.INVALID_ARGUMENTS_ERROR.get_code ());
         }
+        // I didnt find a way to pass an offset using pointers, copy array only for sub-ranges
+        double[] data_to_process = ((start_pos == 0) && (end_pos == data.length)) ? data
+                : Arrays.copyOfRange (data, start_pos, end_pos);
         double[][] complex_array = new double[2][];
         complex_array[0] = new double[len / 2 + 1];
         complex_array[1] = new double[len / 2 + 1];
@@ -1166,14 +1167,15 @@ public class DataFilter
             throw new BrainFlowError ("invalid position arguments",
                     BrainFlowExitCode.INVALID_ARGUMENTS_ERROR.get_code ());
         }
-        // I didnt find a way to pass an offset using pointers, copy array
-        double[] data_to_process = Arrays.copyOfRange (data, start_pos, end_pos);
-        int len = data_to_process.length;
+                int len = end_pos - start_pos;
         if (len % 2 == 1)
         {
             throw new BrainFlowError ("end_pos - start_pos must be even",
                     BrainFlowExitCode.INVALID_ARGUMENTS_ERROR.get_code ());
         }
+        // I didnt find a way to pass an offset using pointers, copy array only for sub-ranges
+        double[] data_to_process = ((start_pos == 0) && (end_pos == data.length)) ? data
+                : Arrays.copyOfRange (data, start_pos, end_pos);
         double[] ampls = new double[len / 2 + 1];
         double[] freqs = new double[len / 2 + 1];
         int ec = instance.get_psd (data_to_process, len, sampling_rate, window, ampls, freqs);

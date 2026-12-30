@@ -3,6 +3,7 @@ package brainflow;
 import org.apache.commons.lang3.tuple.Pair;
 import java.util.Arrays;
 import java.util.List;
+import org.apache.commons.math3.complex.Complex;
 
 /** Run with the current native DataHandler library on the classpath/library path. */
 public class BindingValidationRegression
@@ -65,9 +66,64 @@ public class BindingValidationRegression
         rejects (() -> DataFilter.get_signal_quality (data, new int[] {0, 0}, rate));
     }
 
+        private static void check_fft_and_psd_full_range () throws Exception
+    {
+        double[] signal = new double[16];
+        for (int i = 0; i < signal.length; i++)
+        {
+            signal[i] = Math.sin (2.0 * Math.PI * 2.0 * i / signal.length) + 0.5 * Math.cos (i * 0.7);
+        }
+        double[] original = signal.clone ();
+        double[] padded = new double[signal.length + 2];
+        padded[0] = 999.0;
+        padded[padded.length - 1] = -999.0;
+        System.arraycopy (signal, 0, padded, 1, signal.length);
+
+        int window = WindowOperations.HANNING.get_code ();
+        Complex[] fullFft = DataFilter.perform_fft (signal, 0, signal.length, window);
+        Complex[] slicedFft = DataFilter.perform_fft (padded, 1, padded.length - 1, window);
+        if (fullFft.length != slicedFft.length)
+        {
+            throw new AssertionError ("Full-range FFT length differs from sliced FFT");
+        }
+        for (int i = 0; i < fullFft.length; i++)
+        {
+            if (Double.compare (fullFft[i].getReal (), slicedFft[i].getReal ()) != 0 ||
+                    Double.compare (fullFft[i].getImaginary (), slicedFft[i].getImaginary ()) != 0)
+            {
+                throw new AssertionError ("Full-range FFT output differs from sliced FFT at bin " + i);
+            }
+        }
+        if (!Arrays.equals (signal, original))
+        {
+            throw new AssertionError ("perform_fft mutated the input array");
+        }
+
+        int samplingRate = 128;
+        Pair<double[], double[]> fullPsd = DataFilter.get_psd (signal, 0, signal.length, samplingRate, window);
+        Pair<double[], double[]> slicedPsd = DataFilter.get_psd (padded, 1, padded.length - 1, samplingRate, window);
+        if (!Arrays.equals (fullPsd.getLeft (), slicedPsd.getLeft ()) ||
+                !Arrays.equals (fullPsd.getRight (), slicedPsd.getRight ()))
+        {
+            throw new AssertionError ("Full-range PSD output differs from sliced PSD");
+        }
+        if (!Arrays.equals (signal, original))
+        {
+            throw new AssertionError ("get_psd mutated the input array");
+        }
+
+        rejects (() -> DataFilter.perform_fft (signal, 0, signal.length - 1, window));
+        rejects (() -> DataFilter.perform_fft (signal, -1, signal.length, window));
+        rejects (() -> DataFilter.perform_fft (signal, 0, signal.length + 1, window));
+        rejects (() -> DataFilter.get_psd (signal, 0, signal.length - 1, samplingRate, window));
+        rejects (() -> DataFilter.get_psd (signal, -1, signal.length, samplingRate, window));
+        rejects (() -> DataFilter.get_psd (signal, 0, signal.length + 1, samplingRate, window));
+    }
+
     public static void main (String[] args) throws Exception
     {
         check_signal_quality ();
+        check_fft_and_psd_full_range ();
         rejects (() -> DataFilter.calc_stddev (new double[2], -1, 2));
         rejects (() -> DataFilter.calc_stddev (new double[2], 0, 3));
         rejects (() -> DataFilter.get_band_power (Pair.of (new double[2], new double[1]), 0, 1));
