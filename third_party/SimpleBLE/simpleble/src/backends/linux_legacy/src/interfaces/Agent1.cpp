@@ -26,7 +26,7 @@ void Agent1::message_handle(SimpleDBusLegacy::Message& msg) {
         } else if (msg.get_member() == "RequestPinCode") {
             // std::cout << "Agent1::message_handle() RequestPinCode" << std::endl;
 
-            std::string pin_code = "abc123";
+            std::string pin_code;
             if (OnRequestPinCode) {
                 pin_code = OnRequestPinCode();
             }
@@ -41,7 +41,7 @@ void Agent1::message_handle(SimpleDBusLegacy::Message& msg) {
         } else if (msg.get_member() == "RequestPasskey") {
             // std::cout << "Agent1::message_handle() RequestPasskey" << std::endl;
 
-            int32_t passkey = 123456;
+            int32_t passkey = -1;
             if (OnRequestPasskey) {
                 passkey = OnRequestPasskey();
             }
@@ -59,7 +59,7 @@ void Agent1::message_handle(SimpleDBusLegacy::Message& msg) {
             SimpleDBusLegacy::Holder arg_device = msg.extract();
             SimpleDBusLegacy::Holder arg_pin_code = msg.extract();
 
-            bool success = true;
+            bool success = false;
             if (OnDisplayPinCode) {
                 success = OnDisplayPinCode(arg_pin_code.get_string());
             }
@@ -75,16 +75,18 @@ void Agent1::message_handle(SimpleDBusLegacy::Message& msg) {
             SimpleDBusLegacy::Holder arg_passkey = msg.extract();
             SimpleDBusLegacy::Holder arg_entered = msg.extract();
 
-            if (OnDisplayPasskey) {
-                OnDisplayPasskey(arg_passkey.get_uint32(), arg_entered.get_uint16());
+            if (!OnDisplayPasskey) {
+                reply_error(msg, "org.bluez.Error.Rejected", "User rejected the request");
+                return;
             }
+            OnDisplayPasskey(arg_passkey.get_uint32(), arg_entered.get_uint16());
 
         } else if (msg.get_member() == "RequestConfirmation") {
             // std::cout << "Agent1::message_handle() RequestConfirmation" << std::endl;
             SimpleDBusLegacy::Holder arg_device = msg.extract();
             SimpleDBusLegacy::Holder arg_passkey = msg.extract();
 
-            bool success = true;
+            bool success = false;
             if (OnRequestConfirmation) {
                 success = OnRequestConfirmation(arg_passkey.get_uint32());
             }
@@ -98,7 +100,7 @@ void Agent1::message_handle(SimpleDBusLegacy::Message& msg) {
             // std::cout << "Agent1::message_handle() RequestAuthorization" << std::endl;
             SimpleDBusLegacy::Holder arg_device = msg.extract();
 
-            bool success = true;
+            bool success = false;
             if (OnRequestAuthorization) {
                 success = OnRequestAuthorization();
             }
@@ -114,7 +116,7 @@ void Agent1::message_handle(SimpleDBusLegacy::Message& msg) {
             SimpleDBusLegacy::Holder arg_device = msg.extract();
             SimpleDBusLegacy::Holder arg_uuid = msg.extract();
 
-            bool success = true;
+            bool success = false;
             if (OnAuthorizeService) {
                 success = OnAuthorizeService(arg_uuid.get_string());
             }
