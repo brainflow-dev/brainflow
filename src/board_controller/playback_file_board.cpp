@@ -1,15 +1,10 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <sstream>
 #include <stdio.h>
 #include <string.h>
 #include <string>
-
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 #include "playback_file_board.h"
 #include "timestamp.h"
@@ -20,6 +15,7 @@
 #define OLD_TIMESTAMPS "old_timestamps"
 #define SET_INDEX_PREFIX "set_index_percentage:"
 #define MAX_LINE_LENGTH 8192
+#include <limits>
 
 
 PlaybackFileBoard::PlaybackFileBoard (struct BrainFlowInputParams params)
@@ -121,7 +117,7 @@ int PlaybackFileBoard::prepare_session ()
 int PlaybackFileBoard::start_stream (int buffer_size, const char *streamer_params)
 {
     safe_logger (spdlog::level::trace, "start stream");
-    if (keep_alive)
+    if (keep_alive.load ())
     {
         safe_logger (spdlog::level::err, "Streaming thread already running");
         return (int)BrainFlowExitCodes::STREAM_ALREADY_RUN_ERROR;
@@ -157,7 +153,10 @@ int PlaybackFileBoard::start_stream (int buffer_size, const char *streamer_param
         }
     }
 
-    keep_alive = true;
+    {
+        std::lock_guard<std::mutex> lock (wait_mutex);
+        keep_alive.store (true);
+    }
     if (!params.file.empty ())
     {
         streaming_threads.push_back (std::thread (
@@ -191,9 +190,13 @@ int PlaybackFileBoard::validate_file_access (const std::string &filename)
 
 int PlaybackFileBoard::stop_stream ()
 {
-    if (keep_alive)
+    if (keep_alive.load ())
     {
-        keep_alive = false;
+        {
+            std::lock_guard<std::mutex> lock (wait_mutex);
+            keep_alive.store (false);
+        }
+        wait_cv.notify_all ();
         for (std::thread &streaming_thread : streaming_threads)
         {
             streaming_thread.join ();
@@ -217,6 +220,13 @@ int PlaybackFileBoard::release_session ()
     }
     file_offsets.clear ();
     return (int)BrainFlowExitCodes::STATUS_OK;
+}
+
+bool PlaybackFileBoard::wait_for_stop (double milliseconds)
+{
+    std::unique_lock<std::mutex> lock (wait_mutex);
+    return wait_cv.wait_for (lock, std::chrono::duration<double, std::milli> (milliseconds),
+        [this] { return !keep_alive.load (); });
 }
 
 void PlaybackFileBoard::read_thread (int preset, std::string file)
@@ -244,13 +254,14 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
         package[i] = 0.0;
     }
     char buf[MAX_LINE_LENGTH];
-    double last_timestamp = -1.0;
+    double last_timestamp = 0.0;
+    bool has_last_timestamp = false;
     bool new_timestamps = use_new_timestamps; // to prevent changing during streaming
     int timestamp_channel = board_preset["timestamp_channel"];
     double accumulated_time_delta = 0.0;
 
     bool reached_end = false;
-    while (keep_alive)
+    while (keep_alive.load ())
     {
         auto start = std::chrono::high_resolution_clock::now ();
         // prevent race condition with another config_board method call
@@ -269,7 +280,7 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
                 // should never happen since input is already validated
                 safe_logger (spdlog::level::warn, "invalid position in a file");
             }
-            last_timestamp = -1;
+            has_last_timestamp = false;
             pos_percentage[preset] = -1;
         }
         lock.unlock ();
@@ -277,7 +288,7 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
         if ((loopback) && (res == NULL))
         {
             fseek (fp, 0, SEEK_SET); // go to beginning'
-            last_timestamp = -1.0;
+            has_last_timestamp = false;
             continue;
         }
         if ((!loopback) && (res == NULL))
@@ -291,12 +302,10 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
                 safe_logger (
                     spdlog::level::trace, "End of file reached and not set to loop. Sleeping.");
             }
-// busy wait instead exit
-#ifdef _WIN32
-            Sleep (1);
-#else
-            usleep (1000);
-#endif
+            if (wait_for_stop (1.0))
+            {
+                break;
+            }
             continue;
         }
         // res not NULL
@@ -323,6 +332,7 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
                 splitted.size (), num_rows);
             continue;
         }
+        bool timestamp_parsed = true;
         for (int i = 0; i < num_rows; i++)
         {
             try
@@ -332,18 +342,50 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
             catch (...)
             {
                 safe_logger (spdlog::level::err, "failed to parse value: {}", splitted[i].c_str ());
+                if (i == timestamp_channel)
+                {
+                    timestamp_parsed = false;
+                }
             }
         }
-        if (last_timestamp > 0)
+
+        if (!timestamp_parsed)
         {
-            double time_wait = (package[timestamp_channel] - last_timestamp) * 1000; // in ms
-            if (time_wait - accumulated_time_delta > 1)
+            continue;
+        }
+
+        double current_timestamp = package[timestamp_channel];
+        if (!std::isfinite (current_timestamp))
+        {
+            safe_logger (spdlog::level::err, "non-finite timestamp in playback file");
+            continue;
+        }
+        if ((has_last_timestamp) && (current_timestamp < last_timestamp))
+        {
+            safe_logger (spdlog::level::err,
+                "decreasing timestamp in playback file: current {}, previous {}", current_timestamp,
+                last_timestamp);
+            continue;
+        }
+
+        if (has_last_timestamp)
+        {
+            double timestamp_delta = current_timestamp - last_timestamp;
+            if (!std::isfinite (timestamp_delta))
             {
-#ifdef _WIN32
-                Sleep ((int)(time_wait - accumulated_time_delta));
-#else
-                usleep ((int)(1000 * (time_wait - accumulated_time_delta)));
-#endif
+                safe_logger (spdlog::level::err, "non-finite timestamp delta in playback file");
+                continue;
+            }
+            if (timestamp_delta > std::numeric_limits<int>::max () / 1000.0)
+            {
+                safe_logger (spdlog::level::warn, "playback timestamp gap is too large");
+                continue;
+            }
+            double time_wait = timestamp_delta * 1000;
+            double remaining_time = time_wait - accumulated_time_delta;
+            if ((remaining_time > 1) && (wait_for_stop (remaining_time)))
+            {
+                break;
             }
             auto stop = std::chrono::high_resolution_clock::now ();
             auto duration =
@@ -351,7 +393,8 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
             accumulated_time_delta += (duration / 1000.0 - time_wait);
         }
 
-        last_timestamp = package[timestamp_channel];
+        last_timestamp = current_timestamp;
+        has_last_timestamp = true;
 
         if (new_timestamps)
         {
