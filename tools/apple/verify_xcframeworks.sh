@@ -172,7 +172,8 @@ require_swiftpm_artifact() {
   fi
 }
 
-for framework in "${required_frameworks[@]}"; do
+require_platform_slice "${XCFRAMEWORK_DIR}/neurosdk2.xcframework" neurosdk2 macOS MACOS "*/macos-*/neurosdk2.framework/neurosdk2"
+for framework in "${required_frameworks[@]}" neurosdk2; do
   require_swiftpm_artifact "${framework}"
 done
 

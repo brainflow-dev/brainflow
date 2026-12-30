@@ -22,6 +22,7 @@
 #include "board_info_getter.h"
 #include "brainalive.h"
 #include "brainbit.h"
+#include "brainbit2.h"
 #include "brainbit_bled.h"
 #include "brainflow_constants.h"
 #include "brainflow_input_params.h"
@@ -134,6 +135,9 @@ int prepare_session (int board_id, const char *json_brainflow_input_params)
             break;
         case BoardIds::BRAINBIT_BOARD:
             board = std::shared_ptr<Board> (new BrainBit (params));
+            break;
+        case BoardIds::BRAINBIT_2_BOARD:
+            board = std::shared_ptr<Board> (new BrainBit2 (params));
             break;
         case BoardIds::UNICORN_BOARD:
             board = std::shared_ptr<Board> (new UnicornBoard (params));

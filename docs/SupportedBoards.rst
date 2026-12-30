@@ -469,6 +469,46 @@ Available commands for :code:`config_board`:
 - CommandStartResist
 - CommandStopResist
 
+BrainBit 2 and Flex 4
+~~~~~~~~~~~~~~~~~~~~~
+
+Use :code:`BoardIds.BRAINBIT_2_BOARD` for the four-channel BrainBit 2 headband and
+the wet- and dry-electrode Flex 4. EEG is sampled at 250 Hz. The EEG and resistance
+rows follow the device's channel numbers (Ch1 through Ch4). On the Flex 4, the
+electrode montage depends on where you place each lead.
+
+BrainFlow includes the native NeuroSDK2 runtime on Windows x86/x64, macOS Intel and
+Apple Silicon, and x86-64 Linux with glibc. Enable Bluetooth and allow the application
+to access the adapter. Linux uses the system BlueZ service.
+
+Use :code:`params.serial_number` to select a particular sensor. The discovery
+timeout defaults to 15 seconds and can be set with :code:`params.timeout`.
+
+.. code-block:: python
+
+    import time
+    from brainflow.board_shim import BoardIds, BoardShim, BrainFlowInputParams
+
+    board = BoardShim(BoardIds.BRAINBIT_2_BOARD, BrainFlowInputParams())
+    board.prepare_session()
+    try:
+        board.start_stream()
+        time.sleep(5)
+        eeg_data = board.get_board_data()
+        board.config_board("CommandStartResist")
+        time.sleep(5)
+        data = board.get_board_data()
+        board.stop_stream()
+    finally:
+        board.release_session()
+
+Starting a stream selects EEG mode. Use :code:`CommandStartResist` to measure
+electrode resistance and :code:`CommandStartSignal` to resume EEG. Starting
+either mode stops the previous one. :code:`CommandStopSignal` and
+:code:`CommandStopResist` pause the corresponding mode. In each sample, the
+active rows contain EEG in microvolts or resistance in ohms, and the inactive
+rows contain NaN. Battery level is reported as a percentage.
+
 Callibri(Yellow)
 ~~~~~~~~~~~~~~~~~
 
