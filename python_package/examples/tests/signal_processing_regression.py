@@ -3,6 +3,7 @@
 Run against freshly built libraries with this checkout's Python package on PYTHONPATH.
 """
 
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -88,12 +89,17 @@ class SignalProcessingRegression(unittest.TestCase):
             spectrum[20] = complex(value, 0)
             self.assert_invalid(DataFilter.perform_ifft, spectrum)
 
-    def test_long_linear_detrend_matches_scipy(self):
+    def test_long_linear_detrend_matches_least_squares_fit(self):
         data = 3.0 + 0.02 * np.arange(200_000, dtype=np.float64)
         data += 0.5 * np.sin(np.arange(len(data)) * 0.11)
-        expected = signal.detrend(data)
+        # scipy.signal.detrend is off by more than 5e-11 here on Linux ARM64, so fit the line
+        # with correctly rounded sums instead.
+        time = np.arange(len(data)) - (len(data) - 1) / 2
+        centered = data - math.fsum(data) / len(data)
+        slope = math.fsum(time * centered) / math.fsum(time * time)
+        expected = centered - slope * time
         DataFilter.detrend(data, 2)
-        np.testing.assert_allclose(data, expected, atol=5e-11, rtol=0)
+        np.testing.assert_allclose(data, expected, atol=5e-12, rtol=0)
 
     def test_singleton_and_large_magnitude_statistics(self):
         for operation in (1, 2):
