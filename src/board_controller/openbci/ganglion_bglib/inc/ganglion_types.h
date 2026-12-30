@@ -6,6 +6,8 @@
 
 namespace GanglionLib
 {
+    static const size_t UART_PORT_SIZE = 1024;
+
 #pragma pack(push, 1)
     struct GanglionData
     {
@@ -41,25 +43,12 @@ namespace GanglionLib
     struct GanglionInputData
     {
         int timeout;
-        char uart_port[1024];
+        char uart_port[UART_PORT_SIZE];
 
-        GanglionInputData (int timeout, const char *uart_port)
+        GanglionInputData ()
         {
-            this->timeout = timeout;
-            strcpy (this->uart_port, uart_port);
-        }
-
-        GanglionInputData (const GanglionInputData &other)
-        {
-            timeout = other.timeout;
-            strcpy (uart_port, other.uart_port);
-        }
-
-        GanglionInputData &operator= (const GanglionInputData &other)
-        {
-            timeout = other.timeout;
-            strcpy (uart_port, other.uart_port);
-            return *this;
+            timeout = 0;
+            uart_port[0] = '\0';
         }
     };
 
