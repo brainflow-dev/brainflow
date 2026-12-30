@@ -17,7 +17,5 @@ public:
     void stream_data (double *data);
 
 private:
-    char file[BRAINFLOW_FILE_NAME_LIMIT];
-    char file_mode[BRAINFLOW_FILE_NAME_LIMIT];
     FILE *fp;
 };

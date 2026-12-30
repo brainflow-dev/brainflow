@@ -1,6 +1,5 @@
 #include <cstdlib>
 #include <sstream>
-#include <string.h>
 #include <string>
 
 #include "board.h"
@@ -12,7 +11,6 @@
 PlotJugglerUDPStreamer::PlotJugglerUDPStreamer (const char *ip, int port, json preset_descr)
     : Streamer ((int)preset_descr["num_rows"], "plotjuggler_udp", ip, std::to_string (port))
 {
-    strcpy (this->ip, ip);
     this->port = port;
     this->preset_descr = preset_descr;
     socket = NULL;
@@ -46,8 +44,13 @@ int PlotJugglerUDPStreamer::init_streamer ()
         Board::board_logger->error ("plotjuggler streamer is running");
         return (int)BrainFlowExitCodes::GENERAL_ERROR;
     }
+    if (streamer_dest.size () >= INET_ADDRSTRLEN)
+    {
+        Board::board_logger->error ("plotjuggler streamer address is too long");
+        return (int)BrainFlowExitCodes::GENERAL_ERROR;
+    }
 
-    socket = new SocketClientUDP (ip, port);
+    socket = new SocketClientUDP (streamer_dest.c_str (), port);
     int res = socket->connect ();
     if (res != (int)SocketClientUDPReturnCodes::STATUS_OK)
     {

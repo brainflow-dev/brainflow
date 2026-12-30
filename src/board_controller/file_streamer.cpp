@@ -1,4 +1,3 @@
-#include <string.h>
 #include <typeinfo>
 
 #include "brainflow_constants.h"
@@ -8,8 +7,6 @@
 FileStreamer::FileStreamer (const char *file, const char *file_mode, int data_len)
     : Streamer (data_len, "file", file, file_mode)
 {
-    strncpy (this->file, file, BRAINFLOW_FILE_NAME_LIMIT);
-    strncpy (this->file_mode, file_mode, BRAINFLOW_FILE_NAME_LIMIT);
     fp = NULL;
 }
 
@@ -24,12 +21,12 @@ FileStreamer::~FileStreamer ()
 
 int FileStreamer::init_streamer ()
 {
-    if ((strcmp (file_mode, "w") != 0) && (strcmp (file_mode, "w+") != 0) &&
-        (strcmp (file_mode, "a") != 0) && (strcmp (file_mode, "a+") != 0))
+    if ((streamer_mods != "w") && (streamer_mods != "w+") && (streamer_mods != "a") &&
+        (streamer_mods != "a+"))
     {
         return (int)BrainFlowExitCodes::INVALID_ARGUMENTS_ERROR;
     }
-    fp = fopen (file, file_mode);
+    fp = fopen (streamer_dest.c_str (), streamer_mods.c_str ());
     if (fp == NULL)
     {
         return (int)BrainFlowExitCodes::GENERAL_ERROR;
