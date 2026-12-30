@@ -20,16 +20,16 @@ jobs:
     steps:
     # check users permission
     - name: "Check Permissions"
-      uses: "lannonbr/repo-permission-check-action@2.0.0"
+      uses: lannonbr/repo-permission-check-action@b23b656f0dfb810f0c5e224a264d621a92a6f271 # 2.0.0
       with:
         permission: "admin"
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     # Install Dependencies
     - name: Clone Repository
-      uses: actions/checkout@v2
+      uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
       with:
         python-version: '3.10'
     - name: Install Python Deploy Tools
@@ -38,7 +38,7 @@ jobs:
         python -m pip install setuptools wheel twine awscli
       shell: cmd
     - name: Install Node
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3
       with:
         node-version: 18
     - name: Install Typescript
@@ -46,11 +46,11 @@ jobs:
         npm install -g ts-node
       shell: cmd
     - name: Set up JDK 11
-      uses: actions/setup-java@v1
+      uses: actions/setup-java@0f62d2ad8407a414cddd4790bed06fd9ebda0f56 # v1
       with:
         java-version: 11.0.3
     - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v1.0.2
+      uses: microsoft/setup-msbuild@c26a08ba26249b81327e26f6ef381897b6a8754d # v1.0.2
     - name: Print Inputs
       run: |
         echo ${{ github.event.inputs.version }}
