@@ -4,7 +4,8 @@ on: [push, pull_request]
 
 jobs:
   RunAndroid:
-    runs-on: ${{ matrix.os }}
+    # Keep the existing matrix label for required checks while avoiding the incomplete Ubuntu 26.04 APT image.
+    runs-on: ubuntu-24.04
 
     strategy:
       fail-fast: false
