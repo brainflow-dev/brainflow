@@ -516,9 +516,27 @@ try
     {
         if (operation == 0)
         {
-            if (i >= period)
-                add_sum (-original[i - period] / scale);
-            add_sum (original[i] / scale);
+            if (i >= period && (i % period) == 0)
+            {
+                sum = 0.0;
+                correction = 0.0;
+                for (int j = i - period + 1; j <= i; j++)
+                    add_sum (original[j] / scale);
+            }
+            // A window can go silent between two periodic resyncs.
+            else if (i >= period && original[i] == 0.0 && original[i - period] != 0.0 &&
+                std::all_of (original.begin () + (i - period + 1), original.begin () + i,
+                    [] (double value) { return value == 0.0; }))
+            {
+                sum = 0.0;
+                correction = 0.0;
+            }
+            else
+            {
+                if (i >= period)
+                    add_sum (-original[i - period] / scale);
+                add_sum (original[i] / scale);
+            }
             data[i] = std::max (-1.0, std::min (1.0, sum / std::min (period, i + 1))) * scale;
         }
         else
