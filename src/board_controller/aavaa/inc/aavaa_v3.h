@@ -35,7 +35,7 @@ protected:
     const double TIMESTAMP_SCALE = (double)(10. / 1000000.); // 10 us
     const double IMU_SCALE = (double)(1. / 100.);
     const int Ring_Buffer_Max_Size = 244 * 5;
-    const int SIZE_OF_DATA_FRAME = 47;
+    static constexpr int SIZE_OF_DATA_FRAME = 47;
     const double ADS1299_Vref = 4.5; // reference voltage for ADC in ADS1299
     const double ADS1299_gain = 12.; // assumed gain setting for ADS1299
     const double EEG_SCALE = ADS1299_Vref / float ((pow (2, 23) - 1)) / ADS1299_gain * 1000000.0;
