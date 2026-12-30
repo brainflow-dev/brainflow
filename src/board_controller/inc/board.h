@@ -121,7 +121,8 @@ protected:
 
     int prepare_for_acquisition (int buffer_size, const char *streamer_params);
     void free_packages ();
-    void push_package (double *package, int preset = (int)BrainFlowPresets::DEFAULT_PRESET);
+    void push_package (double *package, int preset = (int)BrainFlowPresets::DEFAULT_PRESET,
+        bool preserve_marker = false);
     std::string preset_to_string (int preset);
     int preset_to_int (std::string preset);
     int parse_streamer_params (const char *streamer_params, std::string &streamer_type,

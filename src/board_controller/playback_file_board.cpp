@@ -247,6 +247,7 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
     double last_timestamp = -1.0;
     bool new_timestamps = use_new_timestamps; // to prevent changing during streaming
     int timestamp_channel = board_preset["timestamp_channel"];
+    int marker_channel = board_preset["marker_channel"];
     double accumulated_time_delta = 0.0;
 
     bool reached_end = false;
@@ -323,6 +324,7 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
                 splitted.size (), num_rows);
             continue;
         }
+        package[marker_channel] = 0.0; // Do not repeat a marker if parsing fails.
         for (int i = 0; i < num_rows; i++)
         {
             try
@@ -357,7 +359,7 @@ void PlaybackFileBoard::read_thread (int preset, std::string file)
         {
             package[timestamp_channel] = get_timestamp ();
         }
-        push_package (package, preset);
+        push_package (package, preset, true);
     }
     fclose (fp);
     delete[] package;
