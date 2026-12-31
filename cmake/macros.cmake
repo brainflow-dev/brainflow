@@ -1,3 +1,12 @@
+macro (configure_mingw)
+    if (MINGW)
+        # Bindings and dynamically loaded libraries expect the same names as in MSVC builds.
+        set (CMAKE_SHARED_LIBRARY_PREFIX "")
+        # Like for MSVC, do not depend on compiler runtime DLLs.
+        add_link_options (-static)
+    endif ()
+endmacro ()
+
 macro (configure_msvc_runtime)
     if (MSVC)
         add_definitions(-D_CRT_SECURE_NO_WARNINGS -D_SILENCE_TR1_NAMESPACE_DEPRECATION_WARNING -D_CRT_NONSTDC_NO_DEPRECATE)

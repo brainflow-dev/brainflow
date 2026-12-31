@@ -1,11 +1,11 @@
-if (MSVC)
+if (WIN32)
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/Unicorn.dll" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/csharp_package/brainflow/brainflow/lib/")
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/Unicorn.dll" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/python_package/brainflow/lib/")
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/Unicorn.dll" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/julia_package/brainflow/lib/")
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/Unicorn.dll" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/java_package/brainflow/src/main/resources/")
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/Unicorn.dll" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/matlab_package/brainflow/lib/")
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/Unicorn.dll" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/rust_package/brainflow/lib/")
-endif (MSVC)
+endif (WIN32)
 if (UNIX AND NOT APPLE AND NOT ANDROID)
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/libunicorn.so" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/csharp_package/brainflow/brainflow/lib/")
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/libunicorn.so" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/python_package/brainflow/lib/")
@@ -19,13 +19,13 @@ if (UNIX AND NOT APPLE AND NOT ANDROID)
     file (COPY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/libunicorn_raspberry.so" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/matlab_package/brainflow/lib/")
 endif (UNIX AND NOT APPLE AND NOT ANDROID)
 
-if (MSVC)
+if (WIN32)
     install (
         FILES
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/unicorn/lib/Unicorn.dll
         DESTINATION lib
     )
-endif (MSVC)
+endif (WIN32)
 if (UNIX AND NOT APPLE AND NOT ANDROID)
     install (
         FILES

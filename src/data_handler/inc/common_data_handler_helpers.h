@@ -36,7 +36,8 @@ inline double rms (double x[], int n)
     return scale * sqrt (std::min (1.0, sum));
 }
 
-inline double mean (const double x[], int n)
+// static because wavelib exports a function with the same signature
+static inline double mean (const double x[], int n)
 {
     const double scale = signal_scale (x, n);
     if (scale == 0.0)

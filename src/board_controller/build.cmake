@@ -208,7 +208,7 @@ if (BUILD_PERIPHERY)
     target_link_libraries (${BOARD_CONTROLLER_NAME} PRIVATE periphery ${CMAKE_THREAD_LIBS_INIT} dl)
 endif (BUILD_PERIPHERY)
 
-if (BRAINFLOW_COPY_TO_PACKAGE_DIRS AND MSVC)
+if (BRAINFLOW_COPY_TO_PACKAGE_DIRS AND WIN32)
     add_custom_command (TARGET ${BOARD_CONTROLLER_NAME} POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${BOARD_CONTROLLER_NAME}>" "${CMAKE_CURRENT_SOURCE_DIR}/nodejs_package/brainflow/lib/${BOARD_CONTROLLER_COMPILED_NAME}"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${BOARD_CONTROLLER_NAME}>" "${CMAKE_CURRENT_SOURCE_DIR}/python_package/brainflow/lib/${BOARD_CONTROLLER_COMPILED_NAME}"
@@ -225,7 +225,7 @@ if (BRAINFLOW_COPY_TO_PACKAGE_DIRS AND MSVC)
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/src/board_controller/inc/board_info_getter.h" "${CMAKE_CURRENT_SOURCE_DIR}/rust_package/brainflow/inc/board_info_getter.h"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/src/utils/inc/brainflow_constants.h" "${CMAKE_CURRENT_SOURCE_DIR}/rust_package/brainflow/inc/brainflow_constants.h"
     )
-endif (BRAINFLOW_COPY_TO_PACKAGE_DIRS AND MSVC)
+endif (BRAINFLOW_COPY_TO_PACKAGE_DIRS AND WIN32)
 if (BRAINFLOW_COPY_TO_PACKAGE_DIRS AND UNIX AND NOT ANDROID)
     add_custom_command (TARGET ${BOARD_CONTROLLER_NAME} POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${BOARD_CONTROLLER_NAME}>" "${CMAKE_CURRENT_SOURCE_DIR}/nodejs_package/brainflow/lib/${BOARD_CONTROLLER_COMPILED_NAME}"
@@ -277,6 +277,10 @@ endif (ANDROID)
 if (UNIX AND NOT ANDROID AND NOT BRAINFLOW_IOS)
     target_link_libraries (${BOARD_CONTROLLER_NAME} PRIVATE pthread dl)
 endif (UNIX AND NOT ANDROID AND NOT BRAINFLOW_IOS)
+if (MINGW)
+    # MinGW ignores #pragma comment(lib, ...)
+    target_link_libraries (${BOARD_CONTROLLER_NAME} PRIVATE ws2_32 mswsock advapi32 iphlpapi setupapi)
+endif (MINGW)
 if (ANDROID)
     find_library (log-lib log)
     target_link_libraries (${BOARD_CONTROLLER_NAME} PRIVATE log)

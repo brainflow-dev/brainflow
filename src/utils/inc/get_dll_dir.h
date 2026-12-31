@@ -1,34 +1,29 @@
 #pragma once
 
 #ifdef _WIN32
-#include <Windows.h>
-#include <atlstr.h>
 #include <string.h>
+#include <string>
+#include <windows.h>
 
 // no unicode!
 inline bool get_dll_path (char *res)
 {
-    CString this_path = "";
-    WCHAR path[MAX_PATH];
+    char path[MAX_PATH];
     HMODULE hm;
-    if (GetModuleHandleExW (
+    if (!GetModuleHandleExA (
             GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-            (LPWSTR)&get_dll_path, &hm))
-    {
-        GetModuleFileNameW (hm, path, sizeof (path));
-        PathRemoveFileSpecW (path);
-        this_path = CStringW (path);
-        if (!this_path.IsEmpty () && this_path.GetAt (this_path.GetLength () - 1) != '\\')
-            this_path += "\\";
-    }
-    else
+            (LPCSTR)&get_dll_path, &hm))
     {
         return false;
     }
-    char *buf = NULL;
-    buf = this_path.GetBuffer (this_path.GetLength ());
-    this_path.ReleaseBuffer ();
-    strcpy (res, buf);
+    DWORD len = GetModuleFileNameA (hm, path, MAX_PATH);
+    if ((len == 0) || (len >= MAX_PATH))
+    {
+        return false;
+    }
+    std::string full_path (path, len);
+    std::string dir_path = full_path.substr (0, full_path.find_last_of ("\\") + 1);
+    strcpy (res, dir_path.c_str ());
     return true;
 }
 

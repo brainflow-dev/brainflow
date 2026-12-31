@@ -81,7 +81,7 @@
 #define UNICODE
 #endif
 #ifdef _WIN32
-#include <Windows.h> // For library loading
+#include <windows.h> // For library loading
 #endif
 #ifdef __unix__
 #ifdef EEGO_SDK_BIND_DYNAMIC
