@@ -33,7 +33,7 @@
 
 #include <windows.h>
 
-#include <Setupapi.h>
+#include <setupapi.h>
 #pragma comment(lib, "Setupapi.lib")
 
 HANDLE serial_handle;

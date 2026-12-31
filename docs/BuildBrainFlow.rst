@@ -239,7 +239,6 @@ Windows
 
 - Install CMake>=3.16 you can install it from PYPI via pip or from `CMake website <https://cmake.org/>`_
 - Install Visual Studio 2019(preferred) or Visual Studio 2017. Other versions may work but not tested
-- In VS installer make sure you selected "Visual C++ ATL support"
 - Build it as a standard CMake project, you don't need to set any options
 
 .. compound::
@@ -252,6 +251,21 @@ Windows
         python build.py
         # to get info about args and configure your build you can run
         python build.py --help
+
+Windows(MinGW)
+~~~~~~~~~~~~~~~
+
+- Install CMake and `MinGW-w64 <https://www.mingw-w64.org/>`_ with posix threads, make sure that *gcc* and *mingw32-make* are in search path
+- :code:`BUILD_BLE` is not supported because SimpleBLE needs C++/WinRT headers, so BLE devices which use it are not available
+- :code:`BUILD_SYNCHRONI_SDK` is disabled automatically because the bundled library works only with Visual Studio
+- Prebuilt libraries from releases are compiled using Visual Studio
+
+.. compound::
+
+    Command line example: ::
+
+        cmake -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=installed -S . -B build
+        cmake --build build --target install
 
 
 Linux

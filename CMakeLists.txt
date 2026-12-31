@@ -66,12 +66,18 @@ if (BRAINFLOW_IOS)
     endif ()
 endif ()
 
+if (MINGW AND BUILD_SYNCHRONI_SDK)
+    message (STATUS "Disabling BUILD_SYNCHRONI_SDK for MinGW builds; the bundled library requires MSVC.")
+    set (BUILD_SYNCHRONI_SDK OFF CACHE BOOL "BUILD_SYNCHRONI_SDK" FORCE)
+endif ()
+
 if (ANDROID)
     set (BUILD_BLE ON CACHE BOOL "BUILD_BLE" FORCE)
 endif (ANDROID)
 
 include (${CMAKE_CURRENT_SOURCE_DIR}/cmake/macros.cmake)
 configure_msvc_runtime ()
+configure_mingw ()
 
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")

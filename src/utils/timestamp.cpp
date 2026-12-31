@@ -1,7 +1,7 @@
 #ifdef _WIN32
 #include <stdint.h>
 #include <windows.h>
-#define FILETIME_TO_UNIX 116444736000000000i64
+#define FILETIME_TO_UNIX 116444736000000000LL
 #else
 #include <sys/time.h>
 #endif

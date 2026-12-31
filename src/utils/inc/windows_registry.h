@@ -4,7 +4,6 @@
 #include <windows.h>
 
 #include <devguid.h>
-#include <ntddser.h>
 #include <setupapi.h>
 #include <winerror.h>
 

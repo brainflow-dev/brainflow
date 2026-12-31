@@ -66,6 +66,10 @@ extern "C"
 #define ORT_ALL_ARGS_NONNULL __attribute__ ((nonnull))
 #else
 #include <specstrings.h>
+// MinGW headers do not define this annotation
+#ifndef _Frees_ptr_opt_
+#define _Frees_ptr_opt_
+#endif
 #define ORT_ALL_ARGS_NONNULL
 #endif
 

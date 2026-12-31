@@ -1,0 +1,38 @@
+name: Run MinGW
+
+on: [push, pull_request]
+
+jobs:
+  RunMinGW:
+    runs-on: windows-2022
+
+    steps:
+    - name: Clone Repository
+      uses: actions/checkout@v2
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    - name: Compile BrainFlow
+      run: |
+        gcc --version
+        cmake -G "MinGW Makefiles" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DBUILD_ONNX=ON -DBUILD_BLUETOOTH=ON -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=installed -S . -B build
+        cmake --build build --target install --parallel 4
+      shell: cmd
+    - name: Run C++ Unit Tests
+      run: build\tests\brainflow_tests.exe
+      shell: cmd
+    - name: Install Python Package
+      run: |
+        pip install python_package\
+        pip install -r python_package\examples\tests\requirements.txt
+      shell: cmd
+    - name: Synthetic Python Test
+      run: python python_package\examples\tests\brainflow_get_data.py --board-id -1
+      shell: cmd
+    - name: Signal Processing Python Test
+      run: python python_package\examples\tests\signal_processing_regression.py
+      shell: cmd
+    - name: ONNX Python Test
+      run: python python_package\examples\tests\eeg_metrics_ci.py --board-id -1 --classifier 2 --metric 2 --model-file src\ml\train\logreg_mindfulness.onnx
+      shell: cmd
