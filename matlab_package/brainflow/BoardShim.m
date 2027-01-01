@@ -302,6 +302,17 @@ classdef BoardShim
             accel_channels = data.Value(1,1:num_channels.Value) + 1;
         end
 
+        function gyro_channels = get_gyro_channels(board_id, preset)
+            % get gyro channels for provided board id
+            task_name = 'get_gyro_channels';
+            lib_name = BoardShim.load_lib();
+            num_channels = libpointer('int32Ptr', 0);
+            data = libpointer('int32Ptr', zeros(1, 512));
+            exit_code = calllib(lib_name, task_name, board_id, preset, data, num_channels);
+            BoardShim.check_ec(exit_code, task_name);
+            gyro_channels = data.Value(1,1:num_channels.Value) + 1;
+        end
+
         function rotation_channels = get_rotation_channels(board_id, preset)
             % get rotation channels for provided board id
             task_name = 'get_rotation_channels';
@@ -480,7 +491,7 @@ classdef BoardShim
             task_name = 'get_board_data';
             data_count = obj.get_board_data_count(preset);
             if (num_datapoints < 0)
-                BoardShim.check_ec(int32(ExitCodes.INVALID_ARGUMENTS_ERROR), 'invalid num_datapoints');
+                BoardShim.check_ec(int32(BrainFlowExitCodes.INVALID_ARGUMENTS_ERROR), 'invalid num_datapoints');
             else
                 if (data_count >= num_datapoints)
                     data_count = num_datapoints;
@@ -513,7 +524,7 @@ classdef BoardShim
            lib_name = BoardShim.load_lib();
            exit_code = calllib(lib_name, task_name, res, obj.board_id, obj.input_params_json);
            BoardShim.check_ec(exit_code, task_name);
-           prepared = boolean(res.value);
+           prepared = logical(res.value);
         end
 
         function sampling_rate = get_board_sampling_rate(obj, preset)
