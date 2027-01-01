@@ -1,4 +1,4 @@
-import {BoardIds, BoardShim, DataFilter, FilterTypes} from 'brainflow';
+import {AggOperations, BoardIds, BoardShim, DataFilter, FilterTypes} from 'brainflow';
 
 function sleep (ms: number)
 {
@@ -27,6 +27,7 @@ async function runExample (): Promise<void>
         data[eegChannels[0]], samplingRate, 48.0, 2, FilterTypes.BUTTERWORTH_ZERO_PHASE, 0.0);
     DataFilter.performHighPass(
         data[eegChannels[0]], samplingRate, 3.0, 2, FilterTypes.BUTTERWORTH_ZERO_PHASE, 0.0);
+    DataFilter.performRollingFilter(data[eegChannels[0]], 3, AggOperations.MEAN);
 }
 
 runExample ();
