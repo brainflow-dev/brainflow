@@ -336,6 +336,8 @@ export enum DataHandlerCLikeFunctions {
         'int get_num_elements_in_file (const char *file_name, _Inout_ int *num_elements)',
     perform_downsampling =
         'int perform_downsampling (double *data, int data_len, int period, int agg_operation, _Inout_ double *output_data)',
+    perform_rolling_filter =
+        'int perform_rolling_filter (_Inout_ double *data, int data_len, int period, int agg_operation)',
     perform_wavelet_transform =
         'int perform_wavelet_transform (double *data, int data_len, int wavelet, int decomposition_level, int extension, _Inout_ double *output_data, _Inout_ int *decomposition_lengths)',
     perform_inverse_wavelet_transform_checked =
@@ -414,6 +416,8 @@ export class DataHandlerFunctions
     getNumElementsInFile!: (file: string, numElems: number[]) => BrainFlowExitCodes;
     performDownsampling!: (data: number[], dataLen: number, period: number,
         aggOperation: AggOperations, output: number[]) => BrainFlowExitCodes;
+    performRollingFilter!: (data: number[], dataLen: number, period: number,
+        aggOperation: AggOperations) => BrainFlowExitCodes;
     performWaveletTransform!: (data: number[], dataLen: number, wavelet: WaveletTypes,
         decompositionLevel: number, extension: WaveletExtensionTypes, outputData: number[],
         decompositionLengths: number[]) => BrainFlowExitCodes;

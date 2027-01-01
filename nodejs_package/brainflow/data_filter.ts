@@ -93,6 +93,7 @@ class DataHandlerDLL extends DataHandlerFunctions
         this.readFile = this.lib.func(CLike.read_file);
         this.getNumElementsInFile = this.lib.func(CLike.get_num_elements_in_file);
         this.performDownsampling = this.lib.func(CLike.perform_downsampling);
+        this.performRollingFilter = this.lib.func(CLike.perform_rolling_filter);
         this.performWaveletTransform = this.lib.func(CLike.perform_wavelet_transform);
         this.performInverseWaveletTransformChecked =
             this.lib.func(CLike.perform_inverse_wavelet_transform_checked);
@@ -461,6 +462,21 @@ export class DataFilter
             throw new BrainFlowError (res, 'Could not perform downsampling');
         }
         return output;
+    }
+
+    public static performRollingFilter(
+        data: number[], period: number, aggOperation: AggOperations)
+    {
+        if (!Number.isInteger(period) || period < 1)
+        {
+            throw new BrainFlowError (BrainFlowExitCodes.INVALID_ARGUMENTS_ERROR, 'invalid period');
+        }
+        const res = DataHandlerDLL.getInstance().performRollingFilter(
+            data, data.length, period, aggOperation);
+        if (res !== BrainFlowExitCodes.STATUS_OK)
+        {
+            throw new BrainFlowError (res, 'Could not apply filter');
+        }
     }
 
     public static performWaveletDenoising(data: number[], wavelet: WaveletTypes,
