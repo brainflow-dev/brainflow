@@ -1,5 +1,5 @@
 import assert from 'assert';
-import {AggOperations, DataFilter, BrainFlowError, SignalQualityFlags, WaveletTypes, WaveletExtensionTypes, WindowOperations} from 'brainflow';
+import {AggOperations, BoardIds, BoardShim, DataFilter, BrainFlowError, SignalQualityFlags, WaveletTypes, WaveletExtensionTypes, WindowOperations} from 'brainflow';
 
 assert.throws(() => DataFilter.getBandPower([[1, 1], [0]], 0, 1), BrainFlowError);
 assert.throws(() => DataFilter.calcStddev([1, 2], 0, 3), BrainFlowError);
@@ -53,6 +53,9 @@ DataFilter.rereferenceChannels(rerefData, [0], [1]);
 assert.deepStrictEqual(rerefData[0], [-2, -2]);
 assert.deepStrictEqual(rerefData[1], [3, 4]);
 assert.ok(Number.isNaN(rerefData[2][0]) && Number.isNaN(rerefData[2][1]));
+
+assert.strictEqual(BoardShim.getDeviceName(BoardIds.FREEEEG128_BOARD), 'FreeEEG128');
+assert.strictEqual(BoardShim.getDeviceName(BoardIds.AAVAA_V3_BOARD), 'AAVAA V3');
 
 const rollingMean = [1, 2, 3, 4, 8];
 DataFilter.performRollingFilter(rollingMean, 3, AggOperations.MEAN);
