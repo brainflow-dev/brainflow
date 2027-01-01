@@ -51,3 +51,7 @@ jobs:
         uses: matlab-actions/run-command@v2
         with:
           command: addpath('matlab_package/brainflow'),addpath('matlab_package/brainflow/examples'),addpath('matlab_package/brainflow/inc'),addpath('matlab_package/brainflow/lib'),signal_quality_regression
+      - name: Run BoardShim Regression
+        uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('matlab_package/brainflow'),addpath('matlab_package/brainflow/examples'),addpath('matlab_package/brainflow/inc'),addpath('matlab_package/brainflow/lib'),board_shim_regression
